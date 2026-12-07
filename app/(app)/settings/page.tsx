@@ -3,6 +3,7 @@ import { requireMe } from "@/lib/data";
 import { setPasswordAction } from "../actions";
 import { Btn, Card, Note, PageHead } from "@/components/ui";
 import { NewPasswordFields } from "@/components/new-password-fields";
+import { MotionSetting } from "@/components/motion-setting";
 import { Flash } from "@/lib/flash";
 export const metadata: Metadata = { title: "Settings" };
 export default async function Settings({ searchParams }: { searchParams: Promise<{ ok?: string; err?: string }> }) {
@@ -27,6 +28,9 @@ export default async function Settings({ searchParams }: { searchParams: Promise
             <Btn type="submit">Save password</Btn>
           </form>
           <Note tone="gray" icon="lock">Never share your password with anyone, including Kenny.</Note>
+        </Card>
+        <Card title="Animations">
+          <MotionSetting />
         </Card>
       </div>
     </>
