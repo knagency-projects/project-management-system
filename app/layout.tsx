@@ -1,0 +1,20 @@
+import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
+import "./globals.css";
+
+const urbanist = localFont({ src: "./fonts/urbanist-latin-wght-normal.woff2", weight: "100 900", variable: "--font-urbanist", display: "swap" });
+
+export const metadata: Metadata = {
+  title: { default: "KN Agency Workspace", template: "%s · KN Agency" },
+  description: "Private delivery workspace for KN Agency.",
+  robots: { index: false, follow: false },
+};
+export const viewport: Viewport = { themeColor: "#17603F", width: "device-width", initialScale: 1 };
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en" className={urbanist.variable}>
+      <body>{children}</body>
+    </html>
+  );
+}

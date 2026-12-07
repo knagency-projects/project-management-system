@@ -1,0 +1,169 @@
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useState } from "react";
+import { Avatar, Icon, Logo } from "./ui";
+
+export type NavItem = { href: string; label: string; icon: string; short: string; badge?: string; badgeTone?: "amber" | "green" };
+const GENERAL = [
+  { href: "/help", label: "Help and glossary", icon: "help" },
+  { href: "/settings", label: "Settings", icon: "cog" },
+];
+
+function isActive(path: string, href: string) {
+  return href === "/" ? path === "/" : path.startsWith(href);
+}
+
+function Badge({ item }: { item: NavItem }) {
+  if (!item.badge) return null;
+  const amber = item.badgeTone === "amber";
+  return (
+    <span className={`ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-extrabold ${amber ? "bg-[#FFF4E0] text-[#9A4A00]" : "bg-forest-700 text-white"}`}>{item.badge}</span>
+  );
+}
+
+function SoonRow() {
+  return (
+    <div className="flex flex-col gap-2 rounded-2xl bg-canvas px-3.5 py-3">
+      <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-faint">Coming soon</span>
+      <div className="flex flex-wrap gap-1.5">
+        <Link href="/agents" className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-slate"><Icon name="bot" size={13} />Agents</Link>
+        <Link href="/maintenance" className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-slate"><Icon name="tool" size={13} />Maintenance</Link>
+      </div>
+    </div>
+  );
+}
+
+function SignOut({ className = "" }: { className?: string }) {
+  return (
+    <form action="/auth/sign-out" method="post">
+      <button className={`flex h-11 w-full items-center gap-3 rounded-full px-3.5 text-sm font-medium text-slate hover:bg-field ${className}`}>
+        <Icon name="logout" size={19} />Log out
+      </button>
+    </form>
+  );
+}
+
+export function Sidebar({ items }: { items: NavItem[] }) {
+  const path = usePathname();
+  return (
+    <aside className="sticky top-4 m-4 mr-0 hidden h-[calc(100vh-32px)] w-[248px] shrink-0 flex-col gap-6 rounded-[24px] bg-white px-4 py-6 xl:flex">
+      <Link href="/" className="flex items-center gap-2.5 px-1.5"><Logo /><span className="text-[19px] font-bold tracking-tight">KN Agency</span></Link>
+      <nav aria-label="Main" className="flex flex-col gap-0.5">
+        <p className="mb-1.5 ml-3.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-faint">Menu</p>
+        {items.map((it) => {
+          const on = isActive(path, it.href);
+          return (
+            <Link key={it.href} href={it.href} aria-current={on ? "page" : undefined} className={`flex h-11 items-center gap-3 rounded-full px-3.5 text-sm ${on ? "bg-forest-50 font-semibold text-forest-700" : "font-medium text-slate hover:bg-field"}`}>
+              <span className={on ? "text-forest-700" : "text-faint"}><Icon name={it.icon} size={19} /></span>
+              {it.label}
+              <Badge item={it} />
+            </Link>
+          );
+        })}
+      </nav>
+      <SoonRow />
+      <nav aria-label="General" className="mt-auto flex flex-col gap-0.5">
+        {GENERAL.map((g) => (
+          <Link key={g.href} href={g.href} className={`flex h-11 items-center gap-3 rounded-full px-3.5 text-sm ${isActive(path, g.href) ? "bg-forest-50 font-semibold text-forest-700" : "font-medium text-slate hover:bg-field"}`}>
+            <span className="text-faint"><Icon name={g.icon} size={19} /></span>{g.label}
+          </Link>
+        ))}
+        <SignOut />
+      </nav>
+    </aside>
+  );
+}
+
+export function Rail({ items }: { items: NavItem[] }) {
+  const path = usePathname();
+  return (
+    <aside className="sticky top-3 m-3 mr-0 hidden h-[calc(100vh-24px)] w-[88px] shrink-0 flex-col items-center gap-5 rounded-[24px] bg-white py-4 md:flex xl:hidden">
+      <Link href="/" aria-label="KN Agency home"><Logo /></Link>
+      <nav aria-label="Main" className="flex flex-col items-center gap-1.5">
+        {items.map((it) => {
+          const on = isActive(path, it.href);
+          return (
+            <Link key={it.href} href={it.href} className={`flex w-16 flex-col items-center gap-1 rounded-[18px] py-2.5 text-[11px] ${on ? "bg-forest-50 font-bold text-forest-700" : "font-semibold text-faint"}`}>
+              <Icon name={it.icon} size={20} />{it.short}
+            </Link>
+          );
+        })}
+      </nav>
+      <Link href="/help" className="mt-auto flex flex-col items-center gap-1 text-[11px] font-semibold text-faint"><Icon name="help" size={20} />Help</Link>
+    </aside>
+  );
+}
+
+export function Topbar({ name, role }: { name: string; role: string }) {
+  return (
+    <header className="hidden items-center gap-3 rounded-[20px] bg-white px-4 py-3 md:flex">
+      <form action="/projects" className="flex h-11 max-w-[460px] flex-1 items-center gap-2.5 rounded-full border border-line bg-field px-3.5 text-faint">
+        <Icon name="search" size={18} />
+        <input name="q" type="search" aria-label="Search projects" placeholder="Search projects or clients" className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none" />
+      </form>
+      <div className="ml-auto flex items-center gap-2.5">
+        <Link href="/" aria-label="Notifications" className="relative inline-flex h-11 w-11 items-center justify-center rounded-full border border-line text-slate"><Icon name="bell" size={19} /></Link>
+        <Link href="/settings" className="flex items-center gap-2.5 pl-1.5">
+          <Avatar name={name} size={40} />
+          <span className="hidden flex-col lg:flex"><span className="text-sm font-semibold">{name}</span><span className="text-xs text-faint">{role}</span></span>
+        </Link>
+      </div>
+    </header>
+  );
+}
+
+export function MobileNav({ items, name, role }: { items: NavItem[]; name: string; role: string }) {
+  const path = usePathname();
+  const [open, setOpen] = useState(false);
+  const tabs = items.slice(0, 4);
+  return (
+    <>
+      <header className="flex items-center gap-2.5 px-4 pb-1.5 pt-3.5 md:hidden">
+        <button type="button" aria-label="Open menu" onClick={() => setOpen(true)} className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white"><Icon name="menu" size={22} stroke={2} /></button>
+        <Logo size={30} /><span className="text-[17px] font-extrabold">KN Agency</span>
+        <Link href="/projects" aria-label="Search" className="ml-auto inline-flex h-11 w-11 items-center justify-center rounded-full bg-white text-slate"><Icon name="search" size={19} /></Link>
+      </header>
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 flex h-[84px] border-t border-line bg-white pb-3.5 md:hidden">
+        {tabs.map((it) => {
+          const on = isActive(path, it.href);
+          return (
+            <Link key={it.href} href={it.href} className={`flex flex-1 flex-col items-center gap-1 pt-2.5 text-[11px] ${on ? "font-bold text-forest-700" : "font-semibold text-faint"}`}>
+              <span className={`inline-flex rounded-full px-4 py-1 ${on ? "bg-forest-50" : ""}`}><Icon name={it.icon} size={20} /></span>{it.short}
+            </Link>
+          );
+        })}
+        <button type="button" onClick={() => setOpen(true)} className="flex flex-1 flex-col items-center gap-1 pt-2.5 text-[11px] font-semibold text-faint">
+          <span className="inline-flex rounded-full px-4 py-1"><Icon name="dots" size={20} /></span>More
+        </button>
+      </nav>
+      {open && (
+        <div className="fixed inset-0 z-40 md:hidden" role="dialog" aria-label="Menu">
+          <button aria-label="Close menu" className="absolute inset-0 bg-[rgba(14,26,20,0.5)]" onClick={() => setOpen(false)} />
+          <aside className="absolute inset-y-0 left-0 flex w-[310px] flex-col gap-5 overflow-y-auto rounded-r-[28px] bg-white px-3.5 pb-6 pt-4">
+            <div className="flex items-center gap-2.5 px-1.5"><Logo /><span className="text-lg font-extrabold">KN Agency</span>
+              <button aria-label="Close menu" onClick={() => setOpen(false)} className="ml-auto inline-flex h-11 w-11 items-center justify-center rounded-full bg-field"><Icon name="x" size={18} stroke={2} /></button></div>
+            <div className="flex items-center gap-3 rounded-[20px] bg-field p-3.5"><Avatar name={name} size={44} /><div className="flex flex-col"><span className="text-[15px] font-extrabold">{name}</span><span className="text-xs text-faint">{role}</span></div></div>
+            <nav className="flex flex-col gap-0.5">
+              {items.map((it) => {
+                const on = isActive(path, it.href);
+                return (
+                  <Link key={it.href} href={it.href} onClick={() => setOpen(false)} className={`flex h-[52px] items-center gap-3.5 rounded-full px-4 text-base ${on ? "bg-forest-50 font-bold text-forest-700" : "font-semibold"}`}>
+                    <span className={on ? "text-forest-700" : "text-faint"}><Icon name={it.icon} size={21} /></span>{it.label}<Badge item={it} />
+                  </Link>
+                );
+              })}
+            </nav>
+            <SoonRow />
+            <nav className="mt-auto flex flex-col">
+              {GENERAL.map((g) => (
+                <Link key={g.href} href={g.href} onClick={() => setOpen(false)} className="flex h-12 items-center gap-3.5 px-4 text-[15px] font-semibold text-slate"><span className="text-faint"><Icon name={g.icon} size={20} /></span>{g.label}</Link>
+              ))}
+              <SignOut className="h-12 px-4 text-[15px] font-semibold" />
+            </nav>
+          </aside>
+        </div>
+      )}
+    </>
+  );
+}
