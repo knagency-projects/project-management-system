@@ -31,7 +31,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
     supabase.from("projects").select("*, client:clients(id,name), deliverables(state,is_quick_win,delivered_at), project_members(member_id)").eq("id", id).maybeSingle(),
     getMembers(),
     supabase.from("checklist_items").select("*").eq("project_id", id).order("created_at"),
-    supabase.from("deliverables").select("*").eq("project_id", id).order("created_at"),
+    supabase.from("deliverables").select("*").eq("project_id", id).order("position").order("created_at"),
     supabase.from("extensions").select("*").eq("project_id", id).order("created_at", { ascending: false }),
     supabase.from("meetings").select("*").eq("project_id", id).order("starts_at", { ascending: false }).limit(5),
     supabase.from("activity").select("*").eq("project_id", id).order("created_at", { ascending: false }).limit(8),
@@ -114,11 +114,12 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
           </Card>
 
           <Card title="Deliverables" right={<span className="text-[13px] text-slate">{deliverables.filter((d) => d.state === "delivered").length} of {deliverables.filter((d) => d.state !== "removed").length} delivered</span>}>
-            {deliverables.length === 0 && <p className="text-sm text-slate">No deliverables yet.</p>}
-            {deliverables.map((d) => (
+            {deliverables.length === 0 && <p className="text-sm text-slate">No deliverables yet. Add the first one below.</p>}
+            {deliverables.map((d, i) => (
               <form key={d.id} action={setDeliverableAction} className="flex flex-wrap items-center gap-3 border-t border-line pt-3 first:border-t-0 first:pt-0">
                 <input type="hidden" name="deliverable_id" value={d.id} /><input type="hidden" name="project_id" value={id} />
-                <span className="flex min-w-[160px] flex-1 flex-col"><span className="text-[15px] font-bold">{d.name}</span>{d.is_quick_win && <span className="text-xs font-semibold text-forest-700">Quick win</span>}</span>
+                <span className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[13px] font-extrabold ${d.state === "delivered" ? "bg-forest-700 text-white" : d.state === "removed" ? "bg-field text-faint" : "bg-forest-50 text-forest-700"}`}>{d.state === "delivered" ? <Icon name="check" size={14} stroke={3} /> : i + 1}</span>
+                <span className="flex min-w-[160px] flex-1 flex-col"><span className={`text-[15px] font-bold ${d.state === "removed" ? "text-faint line-through" : ""}`}>{d.name}</span>{d.is_quick_win && <span className="text-xs font-semibold text-forest-700">Quick win</span>}</span>
                 <Chip tone={DSTATE[d.state].tone}>{DSTATE[d.state].label}</Chip>
                 {!done && (
                   <span className="flex items-center gap-2">
@@ -134,7 +135,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
             {!done && (
               <form action={addDeliverableAction} className="flex gap-2">
                 <input type="hidden" name="project_id" value={id} />
-                <input name="name" placeholder="Add a deliverable" aria-label="New deliverable" className="h-11 flex-1 rounded-full bg-field px-4 text-sm outline-none focus:bg-white focus:ring-2 focus:ring-forest-700" />
+                <input name="name" placeholder={`Deliverable ${deliverables.length + 1}`} aria-label="New deliverable" className="h-11 flex-1 rounded-full bg-field px-4 text-sm outline-none focus:bg-white focus:ring-2 focus:ring-forest-700" />
                 <Btn type="submit" kind="soft" icon="plus">Add</Btn>
               </form>
             )}

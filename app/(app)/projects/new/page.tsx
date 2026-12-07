@@ -5,6 +5,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { createProjectAction } from "../../actions";
 import { Btn, Card, Field, Info, Note, PageHead, Select, TextLink } from "@/components/ui";
 import { Flash } from "@/lib/flash";
+import { DeliverableList } from "@/components/deliverable-list";
 import { todayWAT } from "@/lib/dates";
 
 export const metadata: Metadata = { title: "New project" };
@@ -29,8 +30,7 @@ export default async function NewProject({ searchParams }: { searchParams: Promi
             </div>
             <Field label="Project name" name="name" required placeholder="e.g. Sales follow-up agent" />
             <Select label="Type" name="kind" defaultValue="agent" options={[{ value: "agent", label: "AI agent build" }, { value: "other", label: "Other" }]} />
-            <Field label="Scope in one or two lines" name="scope" textarea rows={3} placeholder="What we are building and what is out of scope" />
-            <Field label="Deliverables (one per line)" name="deliverables" textarea rows={4} placeholder={"Lead qualifier agent\nCRM sync\nWeekly report"} hint="You can add more later." />
+            <DeliverableList />
           </Card>
           <Card title="2. People">
             <Select label="Project lead" name="lead_id" options={[{ value: "", label: "Choose later" }, ...people.map((m) => ({ value: m.id, label: m.full_name }))]} />

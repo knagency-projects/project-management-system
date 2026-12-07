@@ -68,21 +68,21 @@ export async function createProjectAction(fd: FormData) {
   const lead_id = s(fd, "lead_id") || null;
   const { data: p, error } = await supabase
     .from("projects")
-    .insert({ client_id, name, kind: s(fd, "kind") || "agent", scope: s(fd, "scope") || null, lead_id, deposit_confirmed_at: depositInstant, timeline_mode: mode, preferred_date: preferred, final_date: final, final_date_agreed: fd.get("agreed") === "on", next_action: "Book the context discovery call", next_action_owner: lead_id, created_by: me.id })
+    .insert({ client_id, name, kind: s(fd, "kind") || "agent", lead_id, deposit_confirmed_at: depositInstant, timeline_mode: mode, preferred_date: preferred, final_date: final, final_date_agreed: fd.get("agreed") === "on", next_action: "Book the context discovery call", next_action_owner: lead_id, created_by: me.id })
     .select("id")
     .single();
   if (error || !p) return back("/projects/new", "err", friendly(error?.message ?? "Could not save"));
   const collaborators = fd.getAll("collaborators").map(String).filter((id) => id && id !== lead_id);
   const memberRows = [...new Set([lead_id, ...collaborators].filter(Boolean))].map((member_id) => ({ project_id: p.id, member_id }));
   if (memberRows.length) await supabase.from("project_members").insert(memberRows);
-  const deliverables = s(fd, "deliverables").split("\n").map((x) => x.trim()).filter(Boolean);
-  if (deliverables.length) await supabase.from("deliverables").insert(deliverables.map((n) => ({ project_id: p.id, name: n })));
+  const deliverables = fd.getAll("deliverable").map((x) => String(x).trim()).filter(Boolean);
+  if (deliverables.length) await supabase.from("deliverables").insert(deliverables.map((n, i) => ({ project_id: p.id, name: n, position: i + 1 })));
   const value = Number(s(fd, "contract_value").replace(/[^0-9.]/g, ""));
   if (value > 0) await supabase.from("commercials").insert({ project_id: p.id, contract_value_minor: Math.round(value * 100), currency: "NGN" });
   const dep = Number(s(fd, "deposit_amount").replace(/[^0-9.]/g, ""));
   if (dep > 0) await supabase.from("payments").insert({ project_id: p.id, kind: "deposit", amount_minor: Math.round(dep * 100), currency: "NGN", received_on: deposit, confirmed_on: deposit, recorded_by: me.id });
   await supabase.from("checklist_items").insert([
-    { project_id: p.id, stage: 1, title: "Capture scope and named deliverables" },
+    { project_id: p.id, stage: 1, title: "Confirm the deliverables with the client" },
     { project_id: p.id, stage: 1, title: "Add the client's update contact" },
     { project_id: p.id, stage: 2, title: "Hold the context discovery call" },
     { project_id: p.id, stage: 2, title: "Collect required client inputs and access" },
@@ -164,7 +164,8 @@ export async function addDeliverableAction(fd: FormData) {
   const id = s(fd, "project_id");
   const name = s(fd, "name");
   if (!name) back(`/projects/${id}`, "err", "Name the deliverable.");
-  await supabase.from("deliverables").insert({ project_id: id, name });
+  const { data: last } = await supabase.from("deliverables").select("position").eq("project_id", id).order("position", { ascending: false }).limit(1).maybeSingle();
+  await supabase.from("deliverables").insert({ project_id: id, name, position: (last?.position ?? 0) + 1 });
   revalidatePath(`/projects/${id}`);
   back(`/projects/${id}`, "ok", "Deliverable added");
 }
