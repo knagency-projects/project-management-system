@@ -19,7 +19,7 @@ const GENERAL = [
 ];
 
 function isActive(path: string, href: string) {
-  return href === "/" ? path === "/" : path.startsWith(href);
+  return href === "/" ? path === "/" : path === href || path.startsWith(href + "/");
 }
 
 function Badge({ item }: { item: NavItem }) {
@@ -85,10 +85,10 @@ export function Sidebar({ items }: { items: NavItem[] }) {
   );
 }
 
-export function Rail({ items }: { items: NavItem[] }) {
+export function Rail({ items, always = false }: { items: NavItem[]; always?: boolean }) {
   const path = usePathname();
   return (
-    <aside className="sticky top-3 m-3 mr-0 hidden h-[calc(100dvh-24px)] w-[88px] shrink-0 flex-col items-center gap-5 overflow-y-auto overscroll-contain no-scrollbar rounded-[24px] bg-white py-4 md:flex xl:hidden">
+    <aside className={`sticky top-3 m-3 mr-0 hidden h-[calc(100dvh-24px)] w-[88px] shrink-0 flex-col items-center gap-5 overflow-y-auto overscroll-contain no-scrollbar rounded-[24px] bg-white py-4 md:flex ${always ? "" : "xl:hidden"}`}>
       <Link href="/" aria-label="KN Agency home"><Logo /></Link>
       <nav aria-label="Main" className="flex flex-col items-center gap-1.5">
         {items.map((it) => {

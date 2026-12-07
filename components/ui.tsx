@@ -4,6 +4,15 @@ import { TONES, type Tone } from "@/lib/constants";
 import { SubmitButton } from "./pending";
 
 const PATHS: Record<string, string> = {
+  brain: "M9 4a3 3 0 0 0-3 3v.5A3 3 0 0 0 4 10.3a3 3 0 0 0 1 5.2A3 3 0 0 0 9 20a2.5 2.5 0 0 0 3-1.5V5.5A2.5 2.5 0 0 0 9 4z M15 4a3 3 0 0 1 3 3v.5a3 3 0 0 1 2 2.8 3 3 0 0 1-1 5.2A3 3 0 0 1 15 20a2.5 2.5 0 0 1-3-1.5",
+  send: "M12 19V5 M6 11l6-6 6 6",
+  sidebar: "M4 5h16v14H4z M10 5v14",
+  edit: "M4 20h4L19 9l-4-4L4 16z M14 6l4 4",
+  trash: "M5 7h14 M10 11v6 M14 11v6 M6 7l1 13h10l1-13 M9 7V4h6v3",
+  copy: "M8 8h11v11H8z M5 16V5h11",
+  refresh: "M20 11a8 8 0 1 0-2.3 5.7 M20 5v6h-6",
+  at: "M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z M16 12v1.5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-3.5 7.1",
+  stop: "M7 7h10v10H7z",
   grid: "M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z",
   folder: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
   clients: "M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16 M15 9h4a1 1 0 0 1 1 1v11 M8 8h3 M8 12h3 M8 16h3 M3 21h18",

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { requireMe } from "@/lib/data";
 import { supabaseServer } from "@/lib/supabase/server";
-import { EMAIL_INTEGRATION, LATER_INTEGRATIONS, LIVE_INTEGRATIONS } from "@/lib/integrations";
+import { AGENT_INTEGRATIONS, EMAIL_INTEGRATION, LATER_INTEGRATIONS, LIVE_INTEGRATIONS } from "@/lib/integrations";
 import { EmailOutbox, EmailSwitch, type OutboxEmail } from "@/components/email-outbox";
 import { IntegrationCard } from "@/components/integration-card";
 import { Icon, PageHead } from "@/components/ui";
@@ -50,6 +50,18 @@ export default async function Integrations() {
           extra={<EmailSwitch enabled={Boolean(emailStatus.enabled)} ready={emailReady} waiting={waiting} />} />
         <EmailOutbox emails={(outbox ?? []) as unknown as OutboxEmail[]} />
       </div>
+      <section className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div><h2 className="text-lg font-extrabold">KN Agent</h2><p className="text-[13px] text-faint">The keys the agent runs on. Set these up in order: brain first, then Telegram, then apps.</p></div>
+          <a href="/agent" className="text-[13px] font-bold text-forest-700 underline underline-offset-2">Open KN Agent</a>
+        </div>
+        <div className="grid items-start gap-5 xl:grid-cols-2">
+          {AGENT_INTEGRATIONS.map((def) => {
+            const st = statuses?.find((s) => s.provider === def.provider) ?? { status: "needs_setup", note: null, tested_at: null };
+            return <IntegrationCard key={def.provider} def={def} saved={(fields ?? []).filter((f) => f.provider === def.provider)} status={st} />;
+          })}
+        </div>
+      </section>
       <UnfiledRecordings recordings={(unfiled ?? []) as Recording[]} projects={projectOptions} />
       <section className="flex flex-col gap-3">
         <h2 className="text-base font-extrabold">Coming later</h2>

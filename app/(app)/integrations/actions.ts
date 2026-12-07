@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase/server";
 import { requireMe } from "@/lib/data";
-import { EMAIL_INTEGRATION, LIVE_INTEGRATIONS } from "@/lib/integrations";
+import { AGENT_INTEGRATIONS, EMAIL_INTEGRATION, LIVE_INTEGRATIONS } from "@/lib/integrations";
 
 export type IntState = { ok?: string; error?: string; tested?: boolean };
 
@@ -11,7 +11,7 @@ const clean = (m: string) => m.replace(/^.*?exception:?\s*/i, "");
 export async function saveIntegration(_: IntState, fd: FormData): Promise<IntState> {
   const me = await requireMe();
   if (me.role !== "owner") return { error: "Only Kenny can change integrations." };
-  const def = [...LIVE_INTEGRATIONS, EMAIL_INTEGRATION].find((d) => d.provider === fd.get("provider"));
+  const def = [...LIVE_INTEGRATIONS, EMAIL_INTEGRATION, ...AGENT_INTEGRATIONS].find((d) => d.provider === fd.get("provider"));
   if (!def) return { error: "Unknown integration." };
   const supabase = await supabaseServer();
   let changed = 0;
@@ -43,7 +43,9 @@ export async function testIntegration(provider: string): Promise<IntState> {
   const supabase = await supabaseServer();
   const { data, error } = provider === "email"
     ? await supabase.functions.invoke("send-client-emails", { body: { mode: "test" } })
-    : await supabase.functions.invoke("integration-test", { body: { provider } });
+    : ["deepseek", "telegram", "composio"].includes(provider)
+      ? await supabase.functions.invoke("agent", { body: { op: "test", provider } })
+      : await supabase.functions.invoke("integration-test", { body: { provider } });
   revalidatePath("/integrations");
   revalidatePath("/", "layout");
   if (error) return { error: "The test couldn't run. Try again in a minute.", tested: true };

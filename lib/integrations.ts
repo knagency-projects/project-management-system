@@ -1,6 +1,6 @@
 /** Which settings each integration needs. Secrets are stored encrypted and never shown again. */
 export type FieldDef = { key: string; label: string; secret: boolean; placeholder?: string; hint?: string; optional?: boolean };
-export type IntegrationDef = { provider: "zoom" | "fathom" | "email"; name: string; does: string; fields: FieldDef[]; steps: string[]; docs: string; webhookUrl?: string; webhookSteps?: string[] };
+export type IntegrationDef = { provider: "zoom" | "fathom" | "email" | "deepseek" | "telegram" | "composio"; name: string; does: string; fields: FieldDef[]; steps: string[]; docs: string; webhookUrl?: string; webhookSteps?: string[] };
 
 export const LIVE_INTEGRATIONS: IntegrationDef[] = [
   {
@@ -69,7 +69,59 @@ export const EMAIL_INTEGRATION: IntegrationDef = {
   docs: "https://docs.aws.amazon.com/ses/latest/dg/smtp-credentials.html",
 };
 
+
+/** The keys KN Agent runs on. */
+export const AGENT_INTEGRATIONS: IntegrationDef[] = [
+  {
+    provider: "deepseek",
+    name: "DeepSeek (the agent's brain)",
+    does: "The AI model KN Agent thinks with. You pay DeepSeek directly for what it uses.",
+    fields: [
+      { key: "api_key", label: "API key", secret: true, hint: "Stored encrypted. You won't be able to view it again." },
+      { key: "model", label: "Model", secret: false, optional: true, placeholder: "deepseek-chat", hint: "Leave blank to use deepseek-chat." },
+    ],
+    steps: [
+      "Go to platform.deepseek.com and sign in with the KN Agency account.",
+      "Add some credit under Top up. A little goes a long way.",
+      "Open API keys, press Create new API key, name it \"KN Agent\" and copy it.",
+      "Paste it here, save, and press Test connection.",
+    ],
+    docs: "https://api-docs.deepseek.com/",
+  },
+  {
+    provider: "telegram",
+    name: "Telegram bot",
+    does: "Lets everyone chat with KN Agent from Telegram, with the same memory as the dashboard. Approvals come as buttons.",
+    fields: [
+      { key: "bot_token", label: "Bot token", secret: true, placeholder: "123456789:AA…", hint: "Stored encrypted. From BotFather." },
+    ],
+    steps: [
+      "In Telegram, open @BotFather and send /newbot.",
+      "Name it \"KN Agent\" and pick a username ending in bot, like KNAgencyBot.",
+      "BotFather replies with a token. Copy it and paste it here.",
+      "Save, then press Test connection. This also points the bot at the workspace.",
+      "Each person then links their own Telegram on Agent > Connections.",
+    ],
+    docs: "https://core.telegram.org/bots/tutorial#obtain-your-bot-token",
+  },
+  {
+    provider: "composio",
+    name: "Composio (apps for the agent)",
+    does: "Connects the agent to Gmail, Google Calendar, Slack, Notion and more. It reads on its own and asks before sending anything.",
+    fields: [
+      { key: "api_key", label: "API key", secret: true, hint: "Stored encrypted. You won't be able to view it again." },
+      { key: "user_id", label: "Account name in Composio", secret: false, optional: true, placeholder: "kn-agency", hint: "Leave blank. Only change it if your apps are connected under another user in Composio." },
+    ],
+    steps: [
+      "Go to platform.composio.dev and sign in (or sign up) with the KN Agency account.",
+      "Open Settings > API keys and create a key named \"KN Agent\".",
+      "Paste it here, save, and press Test connection.",
+      "Then open Agent > Connections and press Connect on each app the agent should use.",
+    ],
+    docs: "https://docs.composio.dev/",
+  },
+];
+
 export const LATER_INTEGRATIONS = [
-  { name: "DeepSeek", note: "AI-written project briefs" },
-  { name: "Telegram", note: "Alerts on your phone" },
+  { name: "WhatsApp", note: "Client updates on WhatsApp" },
 ];
