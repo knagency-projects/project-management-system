@@ -18,9 +18,12 @@
   --radius-card: 24px;
 }
 
-html, body { background: var(--color-canvas); color: var(--color-ink); }
-body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
-input, select, textarea, button { font: inherit; }
+@layer base {
+  html, body { background: var(--color-canvas); color: var(--color-ink); }
+  body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+  input, select, textarea, button { font: inherit; }
+  :focus-visible { outline: 2px solid var(--color-forest-700); outline-offset: 2px; }
+}
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 @media (max-width: 767px) {
@@ -28,4 +31,3 @@ input, select, textarea, button { font: inherit; }
   *::-webkit-scrollbar { display: none; }
 }
 .dots-bg { background-image: radial-gradient(rgba(255,255,255,0.09) 1.1px, transparent 1.1px); background-size: 22px 22px; }
-:focus-visible { outline: 2px solid var(--color-forest-700); outline-offset: 2px; }

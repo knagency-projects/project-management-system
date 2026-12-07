@@ -1,26 +1,27 @@
 "use client";
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
+import { CodeInput } from "./code-input";
 import { signIn, type SignInState } from "./actions";
 import { Note } from "@/components/ui";
 
 const line = "flex flex-col gap-1 border-b-[1.5px] border-[#D5DBD6] pb-2.5 focus-within:border-[#13241A]";
 const primary = "h-[54px] rounded-full bg-[#13241A] text-[15px] font-semibold text-white disabled:opacity-60";
-const soft = "h-[54px] rounded-full bg-[#F1F3F0] text-[15px] font-semibold text-[#13241A] disabled:opacity-60";
 
 export function SignInForm({ note }: { note?: string }) {
   const [state, action, pending] = useActionState<SignInState, FormData>(signIn, {});
   const [tab, setTab] = useState<"password" | "code">("password");
   const [show, setShow] = useState(false);
   const [restart, setRestart] = useState(0);
+  const codeForm = useRef<HTMLFormElement>(null);
   const codeStep = tab === "code" && state.codeSentTo && restart === 0;
 
   return (
     <div className="flex flex-col gap-6">
-      <div role="tablist" aria-label="How do you want to sign in?" className="grid grid-cols-2 rounded-full bg-[#F1F3F0] p-1">
+      {!codeStep && <div role="tablist" aria-label="How do you want to sign in?" className="grid grid-cols-2 rounded-full bg-[#F1F3F0] p-1">
         {([["password", "Password"], ["code", "Get a code"]] as const).map(([k, label]) => (
           <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => { setTab(k); setRestart(0); }} className={`h-10 rounded-full text-sm font-semibold ${tab === k ? "bg-white text-[#13241A] shadow-sm" : "text-[#6B7A70]"}`}>{label}</button>
         ))}
-      </div>
+      </div>}
 
       {(state.error || note) && <Note tone={state.error ? "red" : "amber"}>{state.error ?? note}</Note>}
 
@@ -53,16 +54,21 @@ export function SignInForm({ note }: { note?: string }) {
       )}
 
       {codeStep && (
-        <form action={action} className="flex flex-col gap-6">
+        <form ref={codeForm} action={action} className="flex flex-col gap-7">
           <input type="hidden" name="mode" value="verify_code" />
           <input type="hidden" name="email" value={state.codeSentTo} />
-          <Note tone="green" icon="mail">We sent a code to {state.codeSentTo}. It expires in an hour.</Note>
-          <label className={line}>
-            <span className="text-xs text-[#6B7A70]">Code from the email</span>
-            <input name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={10} required autoFocus className="bg-transparent text-2xl font-bold tracking-[0.35em] outline-none" />
-          </label>
-          <button disabled={pending} className={primary}>{pending ? "Checking..." : "Continue"}</button>
-          <button type="button" onClick={() => setRestart(1)} className={soft}>Use a different email or send a new code</button>
+          <div className="flex flex-col items-center gap-4 text-center">
+            <span className="inline-flex h-16 w-16 items-center justify-center rounded-[20px] bg-[#E3F4EA] text-[#17603F]">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 6h16v12H4z M4 7l8 6 8-6" /></svg>
+            </span>
+            <div className="flex flex-col gap-1.5">
+              <span className="text-2xl font-bold tracking-tight">Check your email</span>
+              <span className="text-sm leading-relaxed text-[#6B7A70]">We sent a 6-digit code to<br /><b className="text-[#13241A]">{state.codeSentTo}</b></span>
+            </div>
+          </div>
+          <CodeInput key={state.error ?? "code"} onComplete={() => codeForm.current?.requestSubmit()} />
+          <button disabled={pending} className={primary}>{pending ? "Checking..." : "Verify and continue"}</button>
+          <p className="text-center text-[13px] text-[#6B7A70]">Didn&apos;t get it? <button type="button" onClick={() => setRestart(1)} className="font-semibold text-[#13241A]">Send a new code</button></p>
         </form>
       )}
     </div>
