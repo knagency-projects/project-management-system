@@ -71,7 +71,7 @@ export function InstallButton({ className = "" }: { className?: string }) {
   const { prompt, installed, install } = useInstall();
   if (installed || !prompt) return null;
   return (
-    <button type="button" onClick={install} className={`flex h-11 w-full items-center gap-3 rounded-full px-3.5 text-sm font-semibold text-forest-700 hover:bg-forest-50 ${className}`}>
+    <button type="button" onClick={install} className={`flex h-10 w-full items-center gap-3 rounded-full px-3.5 text-sm font-semibold text-forest-700 hover:bg-forest-50 ${className}`}>
       <Icon name="plus" size={19} />Install app
     </button>
   );

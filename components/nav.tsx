@@ -32,7 +32,7 @@ function Badge({ item }: { item: NavItem }) {
 
 function SoonRow() {
   return (
-    <div className="flex flex-col gap-2 rounded-2xl bg-canvas px-3.5 py-3">
+    <div className="flex shrink-0 flex-col gap-2 rounded-2xl bg-canvas px-3.5 py-3 [@media(max-height:720px)]:hidden">
       <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-faint">Coming soon</span>
       <div className="flex flex-wrap gap-1.5">
         <Link href="/agents" className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-slate"><Icon name="bot" size={13} />Agents</Link>
@@ -45,7 +45,7 @@ function SoonRow() {
 function SignOut({ className = "" }: { className?: string }) {
   return (
     <form action="/auth/sign-out" method="post">
-      <button className={`flex h-11 w-full items-center gap-3 rounded-full px-3.5 text-sm font-medium text-slate hover:bg-field ${className}`}>
+      <button className={`flex h-10 w-full items-center gap-3 rounded-full px-3.5 text-sm font-medium text-slate hover:bg-field ${className}`}>
         <Icon name="logout" size={19} />Log out
       </button>
     </form>
@@ -55,9 +55,9 @@ function SignOut({ className = "" }: { className?: string }) {
 export function Sidebar({ items }: { items: NavItem[] }) {
   const path = usePathname();
   return (
-    <aside className="sticky top-4 m-4 mr-0 hidden h-[calc(100vh-32px)] w-[248px] shrink-0 flex-col gap-6 rounded-[24px] bg-white px-4 py-6 xl:flex">
+    <aside className="sticky top-4 m-4 mr-0 hidden h-[calc(100dvh-32px)] w-[248px] shrink-0 flex-col gap-5 overflow-y-auto overscroll-contain rounded-[24px] bg-white px-4 py-6 no-scrollbar xl:flex [@media(max-height:760px)]:gap-4 [@media(max-height:760px)]:py-5">
       <Link href="/" className="flex items-center gap-2.5 px-1.5"><Logo /><span className="text-[19px] font-bold tracking-tight">KN Agency</span></Link>
-      <nav aria-label="Main" className="flex flex-col gap-0.5">
+      <nav aria-label="Main" className="flex shrink-0 flex-col gap-0.5">
         <p className="mb-1.5 ml-3.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-faint">Menu</p>
         {items.map((it) => {
           const on = isActive(path, it.href);
@@ -72,9 +72,9 @@ export function Sidebar({ items }: { items: NavItem[] }) {
         })}
       </nav>
       <SoonRow />
-      <nav aria-label="General" className="mt-auto flex flex-col gap-0.5">
+      <nav aria-label="General" className="mt-auto flex shrink-0 flex-col gap-0.5 pt-2">
         {GENERAL.map((g) => (
-          <Link key={g.href} href={g.href} className={`flex h-11 items-center gap-3 rounded-full px-3.5 text-sm ${isActive(path, g.href) ? "bg-forest-50 font-semibold text-forest-700" : "font-medium text-slate hover:bg-field"}`}>
+          <Link key={g.href} href={g.href} className={`flex h-10 items-center gap-3 rounded-full px-3.5 text-sm ${isActive(path, g.href) ? "bg-forest-50 font-semibold text-forest-700" : "font-medium text-slate hover:bg-field"}`}>
             <span className="text-faint"><NavIcon name={g.icon} size={19} /></span>{g.label}
           </Link>
         ))}
@@ -88,7 +88,7 @@ export function Sidebar({ items }: { items: NavItem[] }) {
 export function Rail({ items }: { items: NavItem[] }) {
   const path = usePathname();
   return (
-    <aside className="sticky top-3 m-3 mr-0 hidden h-[calc(100vh-24px)] w-[88px] shrink-0 flex-col items-center gap-5 rounded-[24px] bg-white py-4 md:flex xl:hidden">
+    <aside className="sticky top-3 m-3 mr-0 hidden h-[calc(100dvh-24px)] w-[88px] shrink-0 flex-col items-center gap-5 overflow-y-auto overscroll-contain no-scrollbar rounded-[24px] bg-white py-4 md:flex xl:hidden">
       <Link href="/" aria-label="KN Agency home"><Logo /></Link>
       <nav aria-label="Main" className="flex flex-col items-center gap-1.5">
         {items.map((it) => {
