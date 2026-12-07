@@ -92,7 +92,7 @@ export function IntegrationCard({ def, saved, status, extra }: { def: Integratio
   return (
     <section id={def.provider} className="flex scroll-mt-6 flex-col gap-5 rounded-[24px] bg-white p-5 sm:p-7">
       <div className="flex items-start gap-4">
-        <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-forest-50 text-forest-700">{def.provider === "telegram" ? <img src="/logos/telegram.svg" alt="" width={28} height={28} /> : <Icon name={def.provider === "zoom" ? "video" : def.provider === "email" ? "mail" : def.provider === "deepseek" ? "brain" : def.provider === "composio" ? "plug" : "file"} size={22} />}</span>
+        <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-forest-50 text-forest-700">{def.provider === "telegram" ? <img src="/logos/telegram.svg" alt="" width={28} height={28} /> : <Icon name={def.provider === "zoom" ? "video" : def.provider === "email" ? "mail" : def.provider === "openai" ? "brain" : def.provider === "composio" ? "plug" : "file"} size={22} />}</span>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2.5"><h2 className="text-lg font-extrabold">{def.name}</h2><Chip tone={s.tone}>{s.label}</Chip></div>
           <p className="text-sm leading-relaxed text-slate">{def.does}</p>

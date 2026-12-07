@@ -157,10 +157,10 @@ const TOOLS = [
   }, ["project"]),
 ];
 function fn(name: string, description: string, properties: Record<string, unknown>, required: string[] = []) {
-  return { type: "function", function: { name, description, parameters: { type: "object", properties, required } } };
+  return { type: "function", name, description, parameters: { type: "object", properties, required } };
 }
 
-type RunCtx = { me: Member; threadId: string; source: "dashboard" | "telegram"; steps: string[]; memory: string[]; actions: string[] };
+type RunCtx = { me: Member; threadId: string; source: "dashboard" | "telegram"; steps: string[]; memory: string[]; actions: string[]; typedAt?: number };
 
 async function runTool(ctx: RunCtx, name: string, a: any): Promise<unknown> {
   const { me } = ctx;
@@ -359,19 +359,44 @@ What you remember (shared across the dashboard and Telegram):
 ${lines || "- Nothing yet."}`;
 }
 
-async function deepseek(messages: unknown[]) {
-  const c = await cfg("deepseek");
-  if (!c.api_key) throw new Error("The agent's brain isn't connected. Add the DeepSeek API key on the Integrations page.");
-  const r = await fetch("https://api.deepseek.com/chat/completions", {
+const DEFAULT_MODEL = "gpt-6.2-sol";
+type Turn = { id: string; text: string; calls: { call_id: string; name: string; arguments: string }[] };
+
+// OpenAI Responses API. The newest models only call tools through it.
+async function openai(body: Record<string, unknown>): Promise<Turn> {
+  const c = await cfg("openai");
+  if (!c.api_key) throw new Error("The agent's brain isn't connected. Add the OpenAI API key on the Integrations page.");
+  const r = await fetch("https://api.openai.com/v1/responses", {
     method: "POST", headers: { Authorization: `Bearer ${c.api_key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model: c.model || "deepseek-chat", messages, tools: TOOLS, temperature: 0.3, max_tokens: 1800 }),
+    body: JSON.stringify({ model: c.model || DEFAULT_MODEL, tools: TOOLS, max_output_tokens: 4000, ...body }),
   });
   if (!r.ok) {
     const t = await r.text();
-    throw new Error(r.status === 401 ? "DeepSeek refused the API key." : r.status === 402 ? "The DeepSeek account is out of credit." : `DeepSeek error ${r.status}: ${short(t, 160)}`);
+    let code = "", msg = "";
+    try { const j = JSON.parse(t); code = j?.error?.code ?? ""; msg = j?.error?.message ?? ""; } catch { /* plain text */ }
+    throw new Error(r.status === 401 ? "OpenAI refused the API key." : code === "insufficient_quota" ? "The OpenAI account is out of credit." : r.status === 404 || code === "model_not_found" ? `OpenAI doesn't recognise the model "${c.model || DEFAULT_MODEL}".` : r.status === 429 ? "OpenAI is busy. Try again in a moment." : `OpenAI error ${r.status}: ${short(msg || t, 160)}`);
   }
-  const body = await r.json();
-  return body.choices?.[0]?.message ?? { role: "assistant", content: "" };
+  const j = await r.json();
+  const out: any[] = j.output ?? [];
+  const text = out.filter((o) => o.type === "message").flatMap((o) => (o.content ?? []).filter((x: any) => x.type === "output_text").map((x: any) => x.text)).join("\n").trim();
+  const calls = out.filter((o) => o.type === "function_call").map((o) => ({ call_id: o.call_id, name: o.name, arguments: o.arguments ?? "{}" }));
+  return { id: j.id, text, calls };
+}
+
+// What the person sees under "Thinking", live, on the dashboard and as Telegram's typing dots.
+const LABEL: Record<string, (a: any) => string> = {
+  list_projects: () => "Checking your projects", get_project: (a) => `Opening ${a.project ?? "the project"}`, search_clients: () => "Looking up clients",
+  list_recordings: () => "Reading call recordings", team_workload: () => "Checking the team's workload", get_money: () => "Checking payments",
+  remember: () => "Saving to memory", find_app_tools: (a) => `Looking in ${a.app ?? "your apps"}`, use_app_read: (a) => `Reading ${String(a.tool_slug ?? "").split("_")[0].toLowerCase() || "an app"}`,
+  propose_app_action: () => "Preparing it for your OK", propose_book_call: () => "Preparing the call", propose_move_stage: () => "Preparing the stage move",
+};
+async function progress(ctx: RunCtx, note: string) {
+  await admin.from("agent_threads").update({ status_note: note }).eq("id", ctx.threadId).eq("status", "thinking");
+  if (ctx.source === "telegram" && Date.now() - (ctx.typedAt ?? 0) > 4000) {
+    ctx.typedAt = Date.now();
+    const { data: link } = await admin.from("agent_telegram_links").select("chat_id").eq("member_id", ctx.me.id).maybeSingle();
+    if (link) await tg("sendChatAction", { chat_id: link.chat_id, action: "typing" }).catch(() => {});
+  }
 }
 
 async function runAgent(threadId: string, me: Member, source: "dashboard" | "telegram") {
@@ -379,20 +404,26 @@ async function runAgent(threadId: string, me: Member, source: "dashboard" | "tel
   try {
     const { data: thread } = await admin.from("agent_threads").select("id,project_id,projects(id,name)").eq("id", threadId).single();
     const { data: hist } = await admin.from("agent_messages").select("role,content").eq("thread_id", threadId).in("role", ["user", "assistant"]).order("created_at", { ascending: false }).limit(24);
-    const messages: any[] = [{ role: "system", content: await systemPrompt(me, (thread as any)?.projects, source) }, ...(hist ?? []).reverse().map((m) => ({ role: m.role, content: m.content }))];
-    let answer = "";
-    for (let turn = 0; turn < 8; turn++) {
-      const msg = await deepseek(messages);
-      const calls = msg.tool_calls ?? [];
-      if (!calls.length) { answer = (msg.content ?? "").trim(); break; }
-      messages.push({ role: "assistant", content: msg.content ?? "", tool_calls: calls });
-      for (const c of calls) {
+    const instructions = await systemPrompt(me, (thread as any)?.projects, source);
+    const history = (hist ?? []).reverse().map((m) => ({ role: m.role, content: m.content }));
+    await progress(ctx, "Reading your message");
+    let turn = await openai({ instructions, input: history });
+    let answer = turn.text;
+    for (let round = 0; turn.calls.length && round < 8; round++) {
+      const outputs: unknown[] = [];
+      for (const c of turn.calls) {
+        let args: any = {};
+        try { args = JSON.parse(c.arguments || "{}"); } catch { /* bad JSON from the model */ }
+        await progress(ctx, (LABEL[c.name] ?? (() => "Working on it"))(args));
         let out: unknown;
-        try { out = await runTool(ctx, c.function?.name, JSON.parse(c.function?.arguments || "{}")); }
+        try { out = await runTool(ctx, c.name, args); }
         catch (e) { out = { error: (e as Error).message }; }
-        messages.push({ role: "tool", tool_call_id: c.id, content: JSON.stringify(out).slice(0, 12000) });
+        outputs.push({ type: "function_call_output", call_id: c.call_id, output: JSON.stringify(out).slice(0, 12000) });
       }
-      if (turn === 7) answer = "I did a lot of looking but couldn't finish. Try asking a narrower question.";
+      await progress(ctx, "Writing the answer");
+      turn = await openai({ instructions, previous_response_id: turn.id, input: outputs });
+      answer = turn.text || answer;
+      if (round === 7 && turn.calls.length) answer = "I did a lot of looking but couldn't finish. Try asking a narrower question.";
     }
     if (!answer && ctx.actions.length) answer = "I've prepared it below. Nothing goes out until you approve.";
     const meta = { steps: [...new Set(ctx.steps)], memory: ctx.memory, actions: ctx.actions };
@@ -421,7 +452,7 @@ async function startTurn(me: Member, text: string, opts: { threadId?: string | n
     threadId = t.id;
   }
   await admin.from("agent_messages").insert({ thread_id: threadId, role: "user", content: text, source: opts.source });
-  await admin.from("agent_threads").update({ status: "thinking", status_note: null, updated_at: new Date().toISOString() }).eq("id", threadId);
+  await admin.from("agent_threads").update({ status: "thinking", status_note: "Reading your message", updated_at: new Date().toISOString() }).eq("id", threadId);
   bg(runAgent(threadId!, me, opts.source));
   return threadId!;
 }
@@ -589,14 +620,19 @@ async function telegramUpdate(u: any) {
 
 // ---------------------------------------------------------------- owner setup and tests
 async function testProvider(provider: string) {
-  if (provider === "deepseek") {
-    const c = await cfg("deepseek");
+  if (provider === "openai") {
+    const c = await cfg("openai");
     if (!c.api_key) return { ok: false, note: "Add the API key first." };
-    const r = await fetch("https://api.deepseek.com/chat/completions", { method: "POST", headers: { Authorization: `Bearer ${c.api_key}`, "Content-Type": "application/json" }, body: JSON.stringify({ model: c.model || "deepseek-chat", messages: [{ role: "user", content: "Reply with OK" }], max_tokens: 5 }) });
-    const ok = r.ok;
-    const note = ok ? "Connected. The agent can think." : r.status === 401 ? "DeepSeek refused the key." : r.status === 402 ? "The DeepSeek account has no credit." : `DeepSeek answered ${r.status}.`;
-    await setStatus("deepseek", ok ? "connected" : "error", note);
-    return { ok, note };
+    try {
+      await openai({ input: [{ role: "user", content: "Reply with OK" }], tools: undefined, max_output_tokens: 32 });
+      const note = `Connected. The agent thinks with ${c.model || DEFAULT_MODEL}.`;
+      await setStatus("openai", "connected", note);
+      return { ok: true, note };
+    } catch (e) {
+      const note = (e as Error).message;
+      await setStatus("openai", "error", note);
+      return { ok: false, note };
+    }
   }
   if (provider === "telegram") {
     const c = await cfg("telegram");

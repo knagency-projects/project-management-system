@@ -43,7 +43,7 @@ export async function testIntegration(provider: string): Promise<IntState> {
   const supabase = await supabaseServer();
   const { data, error } = provider === "email"
     ? await supabase.functions.invoke("send-client-emails", { body: { mode: "test" } })
-    : ["deepseek", "telegram", "composio"].includes(provider)
+    : ["openai", "telegram", "composio"].includes(provider)
       ? await supabase.functions.invoke("agent", { body: { op: "test", provider } })
       : await supabase.functions.invoke("integration-test", { body: { provider } });
   revalidatePath("/integrations");

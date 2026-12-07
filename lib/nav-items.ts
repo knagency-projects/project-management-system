@@ -12,7 +12,7 @@ export async function buildNav(me: Member): Promise<{ items: NavItem[]; bell: Be
   const supabase = await supabaseServer();
   let setupIssues = 0;
   if (owner) {
-    const { count } = await supabase.from("integrations").select("provider", { count: "exact", head: true }).in("provider", ["zoom", "fathom", "email", "deepseek", "telegram", "composio"]).in("status", ["needs_setup", "error"]);
+    const { count } = await supabase.from("integrations").select("provider", { count: "exact", head: true }).in("provider", ["zoom", "fathom", "email", "openai", "telegram", "composio"]).in("status", ["needs_setup", "error"]);
     setupIssues = count ?? 0;
   }
   const [{ data: alerts }, { count: unread }] = await Promise.all([

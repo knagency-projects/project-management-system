@@ -1,6 +1,6 @@
 /** Which settings each integration needs. Secrets are stored encrypted and never shown again. */
 export type FieldDef = { key: string; label: string; secret: boolean; placeholder?: string; hint?: string; optional?: boolean };
-export type IntegrationDef = { provider: "zoom" | "fathom" | "email" | "deepseek" | "telegram" | "composio"; name: string; does: string; fields: FieldDef[]; steps: string[]; docs: string; webhookUrl?: string; webhookSteps?: string[] };
+export type IntegrationDef = { provider: "zoom" | "fathom" | "email" | "openai" | "telegram" | "composio"; name: string; does: string; fields: FieldDef[]; steps: string[]; docs: string; webhookUrl?: string; webhookSteps?: string[] };
 
 export const LIVE_INTEGRATIONS: IntegrationDef[] = [
   {
@@ -73,20 +73,20 @@ export const EMAIL_INTEGRATION: IntegrationDef = {
 /** The keys KN Agent runs on. */
 export const AGENT_INTEGRATIONS: IntegrationDef[] = [
   {
-    provider: "deepseek",
-    name: "DeepSeek (the agent's brain)",
-    does: "The AI model KN Agent thinks with. You pay DeepSeek directly for what it uses.",
+    provider: "openai",
+    name: "OpenAI (the agent's brain)",
+    does: "The ChatGPT model KN Agent thinks with. You pay OpenAI directly for what it uses.",
     fields: [
-      { key: "api_key", label: "API key", secret: true, hint: "Stored encrypted. You won't be able to view it again." },
-      { key: "model", label: "Model", secret: false, optional: true, placeholder: "deepseek-chat", hint: "Leave blank to use deepseek-chat." },
+      { key: "api_key", label: "API key", secret: true, placeholder: "sk-…", hint: "Stored encrypted. You won't be able to view it again." },
+      { key: "model", label: "Model", secret: false, optional: true, placeholder: "gpt-6.2-sol", hint: "Leave blank to use gpt-6.2-sol. Use gpt-6.2-astra for harder thinking (costs more)." },
     ],
     steps: [
-      "Go to platform.deepseek.com and sign in with the KN Agency account.",
-      "Add some credit under Top up. A little goes a long way.",
-      "Open API keys, press Create new API key, name it \"KN Agent\" and copy it.",
+      "Go to platform.openai.com and sign in with the KN Agency account.",
+      "Under Settings > Billing, add a payment method and some credit. This is separate from a ChatGPT Plus subscription.",
+      "Open API keys, press Create new secret key, name it \"KN Agent\" and copy it.",
       "Paste it here, save, and press Test connection.",
     ],
-    docs: "https://api-docs.deepseek.com/",
+    docs: "https://platform.openai.com/api-keys",
   },
   {
     provider: "telegram",

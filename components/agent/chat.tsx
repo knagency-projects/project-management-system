@@ -79,7 +79,7 @@ export function Chat({ firstName, thread, initialMessages, initialActions, proje
   }, [threadId, refresh]);
   useEffect(() => {
     if (status !== "thinking" || !threadId) return;
-    const i = setInterval(refresh, 2500);
+    const i = setInterval(refresh, 1500);
     return () => clearInterval(i);
   }, [status, threadId, refresh]);
 
@@ -96,17 +96,26 @@ export function Chat({ firstName, thread, initialMessages, initialActions, proje
     setDraft("");
     const temp: Msg = { id: `tmp-${Date.now()}`, role: "user", content: body, source: "dashboard", meta: {}, created_at: new Date().toISOString() };
     setMessages((m) => [...m, temp]);
+    setNote("Sending");
+    let moving = false;
     try {
       const res = await callAgent({ op: "chat", text: body, thread_id: threadId, project_id: threadId ? null : projectId });
-      if (!threadId) { router.push(`/agent/c/${res.thread_id}`); router.refresh(); return; }
       setStatus("thinking");
+      setNote("Reading your message");
+      if (!threadId) {
+        // The new chat page takes over and keeps showing progress, so the indicator never blinks off in between.
+        moving = true;
+        router.push(`/agent/c/${res.thread_id}`);
+        return;
+      }
       await refresh();
     } catch (e) {
       setMessages((m) => m.filter((x) => x.id !== temp.id));
       setDraft(body);
+      setNote(null);
       setError((e as Error).message);
     } finally {
-      setSending(false);
+      if (!moving) setSending(false);
     }
   }
 
@@ -148,7 +157,7 @@ export function Chat({ firstName, thread, initialMessages, initialActions, proje
             {messages.map((m) => m.role === "user"
               ? <UserBubble key={m.id} m={m} />
               : <AgentReply key={m.id} m={m} actions={(m.meta?.actions ?? []).map((id) => actionById.get(id)).filter(Boolean) as Action[]} onEdit={(t) => setDraft(t)} onChanged={refresh} />)}
-            <AnimatePresence>{thinking && <Thinking key="thinking" />}</AnimatePresence>
+            <AnimatePresence>{thinking && <Thinking key="thinking" note={status === "thinking" || sending ? note : null} />}</AnimatePresence>
             {status === "error" && !thinking && (
               <div className="ml-12 flex flex-wrap items-center gap-3 rounded-[16px] bg-[#FEF3F2] px-4 py-3 text-[13px] text-[#912018]">
                 <span className="min-w-0 flex-1">{note ?? "Something went wrong."}</span>
@@ -273,13 +282,16 @@ function ActionCard({ a, onEdit, onChanged }: { a: Action; onEdit: (t: string) =
   );
 }
 
-function Thinking() {
+function Thinking({ note }: { note: string | null }) {
+  const label = note && note !== "Sending" ? note : "Thinking";
   return (
-    <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex items-center gap-3">
+    <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex items-center gap-3" role="status" aria-live="polite">
       <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-forest-50"><Logo size={24} /></span>
       <span className="flex items-center gap-1.5 rounded-full bg-[#F7F8F7] px-4 py-2.5 text-[13px] font-semibold text-faint">
         {[0, 1, 2].map((i) => <motion.i key={i} className="h-1.5 w-1.5 rounded-full bg-forest-500" animate={{ opacity: [0.25, 1, 0.25] }} transition={{ duration: 1.1, repeat: Infinity, delay: i * 0.18 }} />)}
-        <span className="ml-1">Thinking</span>
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.span key={label} className="ml-1" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.18 }}>{label}…</motion.span>
+        </AnimatePresence>
       </span>
     </motion.div>
   );
