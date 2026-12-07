@@ -54,3 +54,27 @@ export const GLOSSARY: { term: string; meaning: string }[] = [
 
 /** Honorifics offered for client contacts. */
 export const TITLES = ["Mr", "Mrs", "Ms", "Miss", "Dr", "Prof", "Engr", "Barr", "Chief", "Pastor"];
+
+/** Industries offered when adding a client. People can also type their own. */
+export const INDUSTRIES = [
+  "Accounting", "Advertising and Marketing", "Aerospace and Defence", "Agriculture", "Agritech", "Airlines and Aviation", "Apparel and Fashion",
+  "Architecture and Planning", "Arts and Crafts", "Automotive", "Banking", "Beauty and Cosmetics", "Biotechnology", "Blockchain and Crypto",
+  "Building Materials", "Business Consulting", "Call Centres and BPO", "Car Rental", "Catering", "Charity and Non-profit", "Chemicals",
+  "Childcare", "Cleaning Services", "Coaching and Personal Development", "Commercial Real Estate", "Computer Hardware", "Computer Software",
+  "Construction", "Consumer Electronics", "Consumer Goods (FMCG)", "Courier and Delivery", "Creator Economy", "Cybersecurity", "Dairy",
+  "Data and Analytics", "Dental", "Design", "E-commerce", "E-learning", "Education", "Energy", "Engineering", "Entertainment",
+  "Environmental Services", "Event Management", "Facilities Management", "Farming", "Film and Video Production", "Financial Services",
+  "Fintech", "Fishing and Aquaculture", "Fitness and Gyms", "Food and Beverage", "Food Production", "Freight and Logistics", "Funeral Services",
+  "Furniture", "Gaming", "Government", "Graphic Design", "Healthcare", "Health Tech", "Hospitality", "Hotels", "Human Resources",
+  "Import and Export", "Industrial Automation", "Information Technology", "Insurance", "Interior Design", "Internet Services", "Investment Management",
+  "Jewellery", "Journalism and Media", "Laboratories", "Law and Legal Services", "Leisure and Tourism", "Luxury Goods", "Machinery",
+  "Management Consulting", "Manufacturing", "Maritime and Shipping", "Medical Devices", "Mental Health", "Microfinance", "Mining and Metals",
+  "Mobile Apps", "Mortgage and Lending", "Music", "Nursing and Care Homes", "Oil and Gas", "Online Media", "Outsourcing", "Packaging",
+  "Paper and Printing", "Payments", "Pet Services", "Pharmaceuticals", "Photography", "Plastics", "Podcasting", "Political Organisation",
+  "Power and Utilities", "Printing", "Private Equity", "Professional Training", "Property Management", "Public Relations", "Publishing",
+  "Quick Service Restaurants", "Radio and Television", "Railways", "Real Estate", "Recruitment and Staffing", "Religious Organisation",
+  "Renewable Energy", "Research", "Restaurants", "Retail", "Robotics", "SaaS", "Salons and Spas", "Security Services", "Semiconductors",
+  "Social Media", "Solar Energy", "Sports", "Supermarkets", "Supply Chain", "Telecommunications", "Textiles", "Ticketing", "Tobacco",
+  "Transportation", "Travel Agencies", "Veterinary", "Venture Capital", "Warehousing", "Waste Management", "Water", "Web Design and Development",
+  "Wedding Services", "Wellness", "Wholesale", "Wine and Spirits", "Writing and Editing",
+];

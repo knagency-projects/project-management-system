@@ -11,8 +11,10 @@ export type Option = { value: string; label: string; icon?: ReactNode; meta?: st
  * Opens with a soft fade and scale, supports search, arrow keys, Enter, Escape and type-to-jump.
  * Controlled: the parent owns `value`; put a hidden input next to it to submit with a form.
  */
-export function PrettySelect({ value, onChange, options, label, searchable, renderValue, className = "", menuClassName = "", placeholder = "Choose" }: {
+export function PrettySelect({ value, onChange, options, label, searchable, creatable, searchPlaceholder = "Search country or code", renderValue, className = "", menuClassName = "", placeholder = "Choose" }: {
   value: string; onChange: (v: string) => void; options: Option[]; label: string; searchable?: boolean;
+  /** Offer "Add …" when the search finds no exact match, so people can type their own value. */
+  creatable?: boolean; searchPlaceholder?: string;
   renderValue?: (o: Option | undefined) => ReactNode; className?: string; menuClassName?: string; placeholder?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -25,11 +27,15 @@ export function PrettySelect({ value, onChange, options, label, searchable, rend
   const id = useId();
   const selected = options.find((o) => o.value === value);
 
-  const shown = useMemo(() => {
+  const shown = useMemo<Option[]>(() => {
     const q = query.trim().toLowerCase().replace(/^\+/, "");
-    if (!q) return options;
-    return options.filter((o) => `${o.label} ${o.meta ?? ""} ${o.keywords ?? ""}`.toLowerCase().replace(/\+/g, "").includes(q));
-  }, [options, query]);
+    const hits = !q ? options : options.filter((o) => `${o.label} ${o.meta ?? ""} ${o.keywords ?? ""}`.toLowerCase().replace(/\+/g, "").includes(q));
+    const typed = query.trim();
+    if (creatable && typed && !options.some((o) => o.label.toLowerCase() === typed.toLowerCase())) {
+      return [...hits, { value: typed, label: `Add “${typed}”`, icon: <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-forest-50 text-forest-700"><Icon name="plus" size={14} stroke={2.4} /></span>, keywords: "__new__" }];
+    }
+    return hits;
+  }, [options, query, creatable]);
 
   // Close when clicking anywhere else.
   useEffect(() => {
@@ -94,7 +100,7 @@ export function PrettySelect({ value, onChange, options, label, searchable, rend
               <div className="mb-1 flex h-11 shrink-0 items-center gap-2 rounded-[14px] bg-field px-3 text-faint">
                 <Icon name="search" size={16} />
                 <input ref={search} value={query} onChange={(e) => { setQuery(e.target.value); setActive(0); }} onKeyDown={onKey}
-                  placeholder="Search country or code" aria-label="Search" aria-controls={`${id}-list`} aria-activedescendant={shown[active] ? `${id}-${active}` : undefined}
+                  placeholder={searchPlaceholder} aria-label="Search" aria-controls={`${id}-list`} aria-activedescendant={shown[active] ? `${id}-${active}` : undefined}
                   className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none" />
               </div>
             )}
@@ -107,7 +113,7 @@ export function PrettySelect({ value, onChange, options, label, searchable, rend
                 return (
                   <li key={o.value || "none"} id={`${id}-${i}`} data-i={i} role="option" aria-selected={isSel}
                     onMouseEnter={() => setActive(i)} onMouseDown={(e) => e.preventDefault()} onClick={() => choose(o)}
-                    className={`relative flex h-11 cursor-pointer items-center gap-3 rounded-[12px] px-3 text-sm transition-colors ${i === active ? "bg-field" : ""} ${isSel ? "font-bold text-forest-700" : "text-ink"}`}>
+                    className={`relative flex h-11 cursor-pointer items-center gap-3 rounded-[12px] px-3 text-sm transition-colors ${i === active ? "bg-field" : ""} ${isSel ? "font-bold text-forest-700" : o.keywords === "__new__" ? "font-semibold text-forest-700" : "text-ink"}`}>
                     {o.icon}
                     <span className="min-w-0 flex-1 truncate">{o.label}</span>
                     {o.meta && <span className={`tabular-nums text-[13px] ${isSel ? "text-forest-700" : "text-faint"}`}>{o.meta}</span>}

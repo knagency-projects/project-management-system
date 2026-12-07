@@ -5,6 +5,7 @@ import { Btn, Card, Field, PageHead, TextLink } from "@/components/ui";
 import { DraftForm } from "@/components/draft";
 import { PhoneInput } from "@/components/phone-input";
 import { TitleSelect } from "@/components/title-select";
+import { IndustrySelect } from "@/components/industry-select";
 import { Flash } from "@/lib/flash";
 
 export const metadata: Metadata = { title: "Add client" };
@@ -19,7 +20,7 @@ export default async function NewClient({ searchParams }: { searchParams: Promis
       <DraftForm draftKey="new-client" action={createClientAction} className="grid gap-5 lg:grid-cols-2">
         <Card title="Business">
           <Field label="Business name" name="name" required />
-          <Field label="Industry" name="industry" placeholder="e.g. Real estate" />
+          <IndustrySelect />
           <Field label="Website (optional)" name="website" placeholder="e.g. acme.com" />
           <Field label="Notes" name="notes" textarea rows={3} />
         </Card>

@@ -2,46 +2,49 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { requireMe } from "@/lib/data";
 import { supabaseServer } from "@/lib/supabase/server";
-import { Card, Chip, Icon, Note, PageHead } from "@/components/ui";
+import { LATER_INTEGRATIONS, LIVE_INTEGRATIONS } from "@/lib/integrations";
+import { IntegrationCard } from "@/components/integration-card";
+import { Icon, PageHead } from "@/components/ui";
+import { Stagger, StaggerItem } from "@/components/motion";
 
 export const metadata: Metadata = { title: "Integrations" };
-
-const INFO: Record<string, { name: string; icon: string; does: string; needs: string }> = {
-  zoom: { name: "Zoom", icon: "video", does: "Creates meeting links when you book a call and tells us when calls end.", needs: "A Zoom Server-to-Server app: account ID, client ID and client secret." },
-  fathom: { name: "Fathom", icon: "file", does: "Brings in call recordings and transcripts so briefs write themselves.", needs: "A Fathom API key and a webhook secret." },
-  email: { name: "Client email", icon: "mail", does: "Sends milestone emails to clients, with Kenny copied on each one.", needs: "Amazon SES keys and a verified sending address." },
-  telegram: { name: "Telegram", icon: "bell", does: "Sends you alerts and lets you check projects from your phone.", needs: "Coming in a later release." },
-};
-const STATUS: Record<string, { label: string; tone: "green" | "amber" | "red" | "gray" | "blue" }> = {
-  connected: { label: "Connected", tone: "green" }, syncing: { label: "Syncing", tone: "blue" }, needs_setup: { label: "Needs setup", tone: "amber" },
-  error: { label: "Error", tone: "red" }, disconnected: { label: "Disconnected", tone: "gray" }, coming_soon: { label: "Coming soon", tone: "gray" },
-};
 
 export default async function Integrations() {
   const me = await requireMe();
   if (me.role !== "owner") redirect("/");
   const supabase = await supabaseServer();
-  const { data } = await supabase.from("integrations").select("*");
-  const order = ["zoom", "fathom", "email", "telegram"];
-  const rows = (data ?? []).sort((a, b) => order.indexOf(a.provider) - order.indexOf(b.provider));
+  // Only safe columns: secret values are never selected (they aren't in this table anyway, just their last 4 characters).
+  const [{ data: statuses }, { data: fields }] = await Promise.all([
+    supabase.from("integrations").select("provider,status,note,tested_at"),
+    supabase.from("integration_fields").select("provider,field,is_secret,value,last4,updated_at"),
+  ]);
   return (
     <>
-      <PageHead title="Integrations" sub="The tools this workspace talks to. Everything else works while these are being set up." />
-      <Note tone="blue">Keys are added in Vercel&apos;s environment settings, never pasted into the app or a chat.</Note>
-      <div className="grid gap-4 md:grid-cols-2">
-        {rows.map((r) => {
-          const i = INFO[r.provider];
-          const s = STATUS[r.status];
+      <PageHead title="Integrations" sub="Connect the tools this workspace uses. Everything else keeps working while these are being set up." />
+      <div className="flex items-start gap-3 rounded-[20px] bg-forest-50 p-4 text-[13px] leading-relaxed text-forest-900">
+        <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-forest-700"><Icon name="lock" size={16} stroke={2} /></span>
+        <span><b>Your keys are safe here.</b> They&apos;re encrypted as soon as you save them, only you can change them, and nobody can view them again, including you. Only the workspace&apos;s own background jobs can use them.</span>
+      </div>
+      <Stagger className="grid gap-5 xl:grid-cols-2">
+        {LIVE_INTEGRATIONS.map((def) => {
+          const st = statuses?.find((s) => s.provider === def.provider) ?? { status: "needs_setup", note: null, tested_at: null };
           return (
-            <Card key={r.provider}>
-              <div className="flex items-center gap-3.5"><span className="inline-flex h-12 w-12 items-center justify-center rounded-[14px] bg-forest-50 text-forest-700"><Icon name={i.icon} size={22} /></span><span className="flex-1 text-lg font-extrabold">{i.name}</span><Chip tone={s.tone}>{s.label}</Chip></div>
-              <p className="text-sm leading-relaxed text-slate">{i.does}</p>
-              <div className="rounded-2xl bg-field p-3.5 text-[13px]"><span className="font-bold">What it needs: </span>{i.needs}</div>
-              {r.note && <p className="text-[13px] text-faint">{r.note}</p>}
-            </Card>
+            <StaggerItem key={def.provider}>
+              <IntegrationCard def={def} saved={(fields ?? []).filter((f) => f.provider === def.provider)} status={st} />
+            </StaggerItem>
           );
         })}
-      </div>
+      </Stagger>
+      <section className="flex flex-col gap-3">
+        <h2 className="text-base font-extrabold">Coming later</h2>
+        <div className="grid gap-3 sm:grid-cols-3">
+          {LATER_INTEGRATIONS.map((l) => (
+            <div key={l.name} className="flex items-center gap-3 rounded-[18px] border-2 border-dashed border-[#D5DCD7] px-4 py-3.5">
+              <div className="flex flex-col"><span className="text-sm font-bold">{l.name}</span><span className="text-xs text-faint">{l.note}</span></div>
+            </div>
+          ))}
+        </div>
+      </section>
     </>
   );
 }
