@@ -1,18 +1,23 @@
 "use client";
 import { useRef, useState } from "react";
 
-/** Six separate boxes for a one-time code. Typing moves forward, Backspace moves back, pasting fills every box. */
-export function CodeInput({ name = "code", length = 6, onComplete }: { name?: string; length?: number; onComplete?: () => void }) {
-  const [digits, setDigits] = useState<string[]>(Array(length).fill(""));
+/** One box per digit of a one-time code (6 by default). Typing moves forward, Backspace moves back, pasting fills every box and adds boxes for longer codes. */
+export function CodeInput({ name = "code", length: initial = 6, onComplete }: { name?: string; length?: number; onComplete?: () => void }) {
+  const [length, setLength] = useState(initial);
+  const [digits, setDigits] = useState<string[]>(Array(initial).fill(""));
   const refs = useRef<(HTMLInputElement | null)[]>([]);
 
   const fill = (start: number, text: string) => {
-    const clean = text.replace(/\D/g, "").slice(0, length - start).split("");
+    const all = text.replace(/\D/g, "");
+    // Codes can be 6 to 10 digits depending on the project setting: a longer pasted code adds boxes instead of being cut off.
+    const size = start === 0 && all.length > length && all.length <= 10 ? all.length : length;
+    if (size !== length) setLength(size);
+    const clean = all.slice(0, size - start).split("");
     if (!clean.length) return;
-    const next = [...digits];
+    const next = [...digits, ...Array(size - digits.length).fill("")];
     clean.forEach((d, k) => (next[start + k] = d));
     setDigits(next);
-    const last = Math.min(start + clean.length, length - 1);
+    const last = Math.min(start + clean.length, size - 1);
     refs.current[last]?.focus();
     if (next.every(Boolean)) setTimeout(() => onComplete?.(), 60);
   };
@@ -43,7 +48,7 @@ export function CodeInput({ name = "code", length = 6, onComplete }: { name?: st
               if (e.key === "ArrowRight" && i < length - 1) refs.current[i + 1]?.focus();
             }}
             onFocus={(e) => e.target.select()}
-            className={`h-[60px] w-full min-w-0 max-w-[54px] rounded-2xl border-[1.5px] text-center font-sans text-[26px] font-bold focus-visible:outline-none text-[#13241A] caret-[#17603F] outline-none transition focus:border-[#13241A] focus:bg-white focus:shadow-[0_0_0_4px_rgba(23,96,63,0.12)] ${d ? "border-transparent bg-[#E3F4EA]" : "border-transparent bg-[#F1F3F0]"}`}
+            className={`h-[60px] w-full min-w-0 ${length > 6 ? "max-w-[44px] text-[22px]" : "max-w-[54px]"} rounded-2xl border-[1.5px] text-center font-sans text-[26px] font-bold focus-visible:outline-none text-[#13241A] caret-[#17603F] outline-none transition focus:border-[#13241A] focus:bg-white focus:shadow-[0_0_0_4px_rgba(23,96,63,0.12)] ${d ? "border-transparent bg-[#E3F4EA]" : "border-transparent bg-[#F1F3F0]"}`}
           />
         ))}
       </div>
