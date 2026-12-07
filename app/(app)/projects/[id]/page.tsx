@@ -11,6 +11,7 @@ import { Avatar, Btn, Card, Chip, Field, Icon, Info, Note, PageHead, Select, Sta
 import { Flash } from "@/lib/flash";
 import { SubmitButton } from "@/components/pending";
 import { ProjectPeople } from "@/components/project-people";
+import { NextStepCard } from "@/components/next-step-card";
 
 export const metadata: Metadata = { title: "Project" };
 
@@ -72,15 +73,8 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
       <div className="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
         <div className="flex min-w-0 flex-col gap-5">
           {!done && (
-            <section className="flex flex-col gap-4 rounded-[24px] bg-forest-700 p-5 text-white sm:p-6">
-              <div className="flex items-center gap-2 text-[13px] font-semibold uppercase tracking-wide text-forest-100"><Icon name="flag" size={15} stroke={2} />Next step{project.next_action_owner ? ` · ${name(project.next_action_owner)}` : ""}</div>
-              <p className="text-xl font-extrabold leading-snug sm:text-2xl">{project.next_action ?? "No next step set. Add one below so everyone knows what happens next."}</p>
-              <form action={nextStepDoneAction} className="flex flex-col gap-3 sm:flex-row">
-                <input type="hidden" name="id" value={id} />
-                <input name="next_action" placeholder="What happens next?" aria-label="The new next step" className="h-11 flex-1 rounded-full bg-white/10 px-4 text-sm text-white placeholder:text-forest-100 outline-none focus:bg-white/20" />
-                <SubmitButton icon="check" pendingText="Saving..." className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-lime px-5 text-sm font-bold text-forest-900">Done, set next</SubmitButton>
-              </form>
-            </section>
+            <NextStepCard projectId={id} version={project.version} nextAction={project.next_action} ownerId={project.next_action_owner}
+              people={members.filter((m) => m.status === "active").map((m) => ({ id: m.id, full_name: m.full_name, avatar_url: m.avatar_url }))} />
           )}
 
           {r.length > 0 && !done && (
