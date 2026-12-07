@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Avatar, Icon, Logo } from "./ui";
 import { NavIcon } from "./pending";
 import { AlertBell } from "./alert-bell";
+import { InstallButton } from "./install-app";
 import type { Alert } from "@/lib/alerts";
 import { AnimatePresence, motion } from "motion/react";
 import { SPRING, EASE } from "./motion";
@@ -77,6 +78,7 @@ export function Sidebar({ items }: { items: NavItem[] }) {
             <span className="text-faint"><NavIcon name={g.icon} size={19} /></span>{g.label}
           </Link>
         ))}
+        <InstallButton />
         <SignOut />
       </nav>
     </aside>
@@ -130,12 +132,12 @@ export function MobileNav({ items, name, role, avatar, bell }: { items: NavItem[
   const tabs = items.slice(0, 4);
   return (
     <>
-      <header className="flex items-center gap-2.5 px-4 pb-1.5 pt-3.5 md:hidden">
+      <header className="flex items-center gap-2.5 px-4 pb-1.5 pt-[max(14px,env(safe-area-inset-top))] md:hidden">
         <button type="button" aria-label="Open menu" onClick={() => setOpen(true)} className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white"><Icon name="menu" size={22} stroke={2} /></button>
         <Logo size={30} /><span className="text-[17px] font-extrabold">KN Agency</span>
         <div className="ml-auto flex items-center gap-2"><Link href="/projects" aria-label="Search" className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white text-slate"><Icon name="search" size={19} /></Link><AlertBell memberId={bell.memberId} initial={bell.alerts} unread={bell.unread} variant="mobile" /></div>
       </header>
-      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 flex h-[84px] border-t border-line bg-white pb-3.5 md:hidden">
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 flex min-h-[84px] border-t border-line bg-white pb-[max(14px,env(safe-area-inset-bottom))] md:hidden">
         {tabs.map((it) => {
           const on = isActive(path, it.href);
           return (
@@ -171,6 +173,7 @@ export function MobileNav({ items, name, role, avatar, bell }: { items: NavItem[
               {GENERAL.map((g) => (
                 <Link key={g.href} href={g.href} onClick={() => setOpen(false)} className="flex h-12 items-center gap-3.5 px-4 text-[15px] font-semibold text-slate"><span className="text-faint"><NavIcon name={g.icon} size={20} /></span>{g.label}</Link>
               ))}
+              <InstallButton className="h-12 px-4 text-[15px]" />
               <SignOut className="h-12 px-4 text-[15px] font-semibold" />
             </nav>
           </motion.aside>
