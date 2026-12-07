@@ -12,6 +12,7 @@ import { Flash } from "@/lib/flash";
 import { SubmitButton } from "@/components/pending";
 import { ProjectPeople } from "@/components/project-people";
 import { NextStepCard } from "@/components/next-step-card";
+import { ProjectRecordings, type Recording } from "@/components/recordings";
 
 export const metadata: Metadata = { title: "Project" };
 
@@ -38,6 +39,11 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
     supabase.from("meetings").select("*").eq("project_id", id).order("starts_at", { ascending: false }).limit(5),
     supabase.from("activity").select("*").eq("project_id", id).order("created_at", { ascending: false }).limit(8),
   ]);
+  const [{ data: recs }, { data: activeProjects }] = await Promise.all([
+    supabase.from("recordings").select("id,title,meeting_title,url,share_url,started_at,ended_at,summary,action_items,match_note,project_id").eq("project_id", id).order("started_at", { ascending: false }),
+    owner ? supabase.from("projects").select("id,name,client:clients(name)").eq("lifecycle", "active").order("name") : Promise.resolve({ data: [] as { id: string; name: string; client: unknown }[] }),
+  ]);
+  const projectOptions = (activeProjects ?? []).map((x) => ({ value: x.id, label: x.name, meta: (x.client as { name?: string } | null)?.name }));
   if (!p) notFound();
   const project = p as ProjectRow;
   const name = (mid: string | null) => members.find((m) => m.id === mid)?.full_name ?? "Unassigned";
@@ -135,6 +141,8 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
               </form>
             )}
           </Card>
+
+          <ProjectRecordings recordings={(recs ?? []) as Recording[]} projects={projectOptions} owner={owner} />
 
           <Card title="Activity">
             {(acts ?? []).length === 0 ? <p className="text-sm text-slate">Nothing yet.</p> : (acts ?? []).map((a) => (

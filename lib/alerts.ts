@@ -2,7 +2,7 @@ export type Alert = { id: string; kind: string; tone: "red" | "amber" | "blue" |
 
 export const ALERT_ICON: Record<string, string> = {
   assigned: "users", lead: "flag", stage: "arrowr", health: "alert", next_step: "flag", delivered: "check",
-  extension: "cal", call: "video", due: "clock", overdue: "clock", quick_win: "spark", completed: "check",
+  extension: "cal", call: "video", due: "clock", overdue: "clock", quick_win: "spark", completed: "check", recording: "video",
 };
 
 export function timeAgo(iso: string, now = Date.now()) {

@@ -24,7 +24,7 @@ function SecretField({ provider, def, saved }: { provider: string; def: Integrat
   const [busy, start] = useTransition();
   return (
     <div className="flex flex-col gap-2">
-      <span className="flex items-center gap-2 text-[13px] font-bold">{def.label}<Icon name="lock" size={13} stroke={2} className="text-faint" /></span>
+      <span className="flex items-center gap-2 text-[13px] font-bold">{def.label}{def.optional && <span className="font-medium text-faint">(optional)</span>}<Icon name="lock" size={13} stroke={2} className="text-faint" /></span>
       {saved && !replacing ? (
         <div className="flex h-12 items-center gap-3 rounded-2xl bg-forest-50 px-4">
           <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-forest-700 text-white"><Icon name="check" size={13} stroke={3} /></span>
@@ -37,7 +37,7 @@ function SecretField({ provider, def, saved }: { provider: string; def: Integrat
       ) : (
         <div className="flex items-center gap-2">
           <span className="flex h-12 flex-1 items-center rounded-2xl border-[1.5px] border-transparent bg-field pr-2 focus-within:border-forest-700 focus-within:bg-white">
-            <input name={def.key} type={show ? "text" : "password"} autoComplete="off" spellCheck={false} placeholder={saved ? "Paste the new one here" : "Paste it here"}
+            <input name={def.key} type={show ? "text" : "password"} autoComplete="off" spellCheck={false} placeholder={saved ? "Paste the new one here" : def.placeholder ?? "Paste it here"}
               className="h-full min-w-0 flex-1 bg-transparent px-4 font-mono text-[14px] outline-none" />
             <EyeToggle shown={show} onToggle={() => setShow(!show)} />
           </span>
@@ -49,13 +49,43 @@ function SecretField({ provider, def, saved }: { provider: string; def: Integrat
   );
 }
 
+function WebhookBlock({ url, steps, connected }: { url: string; steps: string[]; connected: boolean }) {
+  const [copied, setCopied] = useState(false);
+  const [open, setOpen] = useState(!connected);
+  const copy = async () => { try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* clipboard blocked */ } };
+  return (
+    <div className="flex flex-col gap-3 rounded-2xl border border-line p-4">
+      <div className="flex items-center justify-between gap-2">
+        <span className="flex items-center gap-2 text-sm font-bold"><Icon name="arrowr" size={15} stroke={2} />Automatic recordings{connected ? <Chip tone="green">On</Chip> : <Chip tone="gray">Off</Chip>}</span>
+        <button type="button" onClick={() => setOpen(!open)} className="text-[13px] font-bold text-forest-700">{open ? "Hide steps" : "Show steps"}</button>
+      </div>
+      <span className="text-[13px] font-bold">Webhook address</span>
+      <div className="flex items-center gap-2 rounded-2xl bg-field p-1.5 pl-4">
+        <code className="min-w-0 flex-1 truncate text-[13px] text-slate">{url}</code>
+        <button type="button" onClick={copy} className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-bold transition ${copied ? "bg-forest-700 text-white" : "bg-white text-forest-700 hover:bg-forest-50"}`}>
+          <Icon name={copied ? "check" : "file"} size={14} stroke={2.2} />{copied ? "Copied" : "Copy"}
+        </button>
+      </div>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.ol initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: EASE }} className="flex flex-col gap-2.5 overflow-hidden">
+            {steps.map((step, i) => (
+              <li key={i} className="flex gap-3 text-[13px] leading-relaxed"><span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-forest-50 text-xs font-extrabold text-forest-700">{i + 1}</span><span className="pt-0.5">{step}</span></li>
+            ))}
+          </motion.ol>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
 export function IntegrationCard({ def, saved, status }: { def: IntegrationDef; saved: Saved[]; status: Status }) {
   const [state, save, saving] = useActionState<IntState, FormData>(saveIntegration, {});
   const [test, setTest] = useState<IntState>({});
   const [testing, startTest] = useTransition();
   const [help, setHelp] = useState(!saved.length);
   const byKey = Object.fromEntries(saved.map((s) => [s.field, s]));
-  const complete = def.fields.every((f) => byKey[f.key]);
+  const complete = def.fields.filter((f) => !f.optional).every((f) => byKey[f.key]);
   const s = STATUS[status.status] ?? STATUS.needs_setup;
   const message = test.ok || test.error ? test : state;
 
@@ -91,6 +121,8 @@ export function IntegrationCard({ def, saved, status }: { def: IntegrationDef; s
           )}
         </AnimatePresence>
       </div>
+
+      {def.webhookUrl && <WebhookBlock url={def.webhookUrl} steps={def.webhookSteps ?? []} connected={Boolean(byKey.webhook_secret)} />}
 
       <form action={save} className="flex flex-col gap-4" autoComplete="off">
         <input type="hidden" name="provider" value={def.provider} />

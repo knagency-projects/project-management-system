@@ -380,3 +380,15 @@ export async function removeProjectPerson(projectId: string, memberId: string): 
   revalidatePath("/", "layout");
   return { ok: "Removed from the project." };
 }
+
+// ---------- recordings (owner files a recording under a project)
+export async function fileRecording(recordingId: string, projectId: string | null): Promise<{ error?: string; ok?: string }> {
+  const { me, supabase } = await ctx();
+  if (me.role !== "owner") return { error: "Only Kenny can move recordings." };
+  const { error } = await supabase.from("recordings").update({ project_id: projectId, match_note: projectId ? `Filed by ${me.full_name.split(" ")[0]}.` : null }).eq("id", recordingId);
+  if (error) return { error: friendly(error.message) };
+  revalidatePath("/integrations");
+  revalidatePath("/", "layout");
+  if (projectId) revalidatePath(`/projects/${projectId}`);
+  return { ok: projectId ? "Filed." : "Removed from the project." };
+}
