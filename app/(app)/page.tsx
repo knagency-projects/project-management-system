@@ -6,6 +6,7 @@ import { AttentionList, ProjectCard } from "@/components/project";
 import { Btn, Card, Chip, Empty, Icon, PageHead, TextLink } from "@/components/ui";
 import { niceTime, todayWAT, workingDaysUntil } from "@/lib/dates";
 import { Flash } from "@/lib/flash";
+import { CountUp, Stagger, StaggerItem } from "@/components/motion";
 
 export const metadata: Metadata = { title: "Home" };
 
@@ -56,7 +57,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ o
               </section>
               <section className="flex flex-col gap-3.5">
                 <div className="flex items-baseline justify-between"><h2 className="text-xl font-extrabold">My projects</h2><TextLink href="/projects">All projects</TextLink></div>
-                <div className="grid gap-3.5 sm:grid-cols-2">{mine.map((p) => <ProjectCard key={p.id} p={p} members={members} />)}</div>
+                <Stagger className="grid gap-3.5 sm:grid-cols-2">{mine.map((p) => <StaggerItem key={p.id}><ProjectCard p={p} members={members} /></StaggerItem>)}</Stagger>
               </section>
             </div>
             <div className="flex min-w-0 flex-col gap-4">
@@ -95,15 +96,17 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ o
         <Empty title="Open your first project" text="Projects start once a deposit is confirmed. Add the client, the deliverables and the lead, and the delivery clock starts." action={<Btn href="/projects/new" icon="plus">New project</Btn>} />
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <Stagger className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {tiles.map((t) => (
-              <Link key={t.label} href={t.href} className={`flex flex-col gap-3 rounded-[24px] p-5 sm:p-6 ${t.hero ? "bg-forest-700 text-white sm:col-span-2 lg:col-span-1" : "bg-white"}`}>
+              <StaggerItem key={t.label} className={t.hero ? "sm:col-span-2 lg:col-span-1" : ""}>
+              <Link href={t.href} className={`flex h-full flex-col gap-3 rounded-[24px] p-5 transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_12px_30px_rgba(17,24,39,0.10)] sm:p-6 ${t.hero ? "bg-forest-700 text-white" : "bg-white"}`}>
                 <div className="flex items-center justify-between"><span className="text-[15px] font-semibold">{t.label}</span><span className={`inline-flex h-9 w-9 items-center justify-center rounded-full ${t.hero ? "bg-white text-forest-700" : "border border-line"}`}><Icon name="arrow" size={16} stroke={2} /></span></div>
-                <span className="text-[44px] font-extrabold leading-none">{t.value}</span>
+                <CountUp value={t.value} className="text-[44px] font-extrabold leading-none" />
                 <span className="text-[13px] opacity-80">{t.note}</span>
               </Link>
+              </StaggerItem>
             ))}
-          </div>
+          </Stagger>
           <Card title="Needs attention" right={<span className="text-[13px] text-slate">Most urgent first</span>}>
             <AttentionList projects={active} members={members} />
           </Card>

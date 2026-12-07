@@ -4,6 +4,8 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Avatar, Icon, Logo } from "./ui";
 import { NavIcon } from "./pending";
+import { AnimatePresence, motion } from "motion/react";
+import { SPRING, EASE } from "./motion";
 
 export type NavItem = { href: string; label: string; icon: string; short: string; badge?: string; badgeTone?: "amber" | "green" };
 const GENERAL = [
@@ -55,7 +57,8 @@ export function Sidebar({ items }: { items: NavItem[] }) {
         {items.map((it) => {
           const on = isActive(path, it.href);
           return (
-            <Link key={it.href} href={it.href} aria-current={on ? "page" : undefined} className={`flex h-11 items-center gap-3 rounded-full px-3.5 text-sm ${on ? "bg-forest-50 font-semibold text-forest-700" : "font-medium text-slate hover:bg-field"}`}>
+            <Link key={it.href} href={it.href} aria-current={on ? "page" : undefined} className={`relative isolate flex h-11 items-center gap-3 rounded-full px-3.5 text-sm transition-colors ${on ? "font-semibold text-forest-700" : "font-medium text-slate hover:bg-field"}`}>
+              {on && <motion.span layoutId="side-pill" transition={SPRING} className="absolute inset-0 -z-10 rounded-full bg-forest-50" />}
               <span className={on ? "text-forest-700" : "text-faint"}><NavIcon name={it.icon} size={19} /></span>
               {it.label}
               <Badge item={it} />
@@ -85,7 +88,8 @@ export function Rail({ items }: { items: NavItem[] }) {
         {items.map((it) => {
           const on = isActive(path, it.href);
           return (
-            <Link key={it.href} href={it.href} className={`flex w-16 flex-col items-center gap-1 rounded-[18px] py-2.5 text-[11px] ${on ? "bg-forest-50 font-bold text-forest-700" : "font-semibold text-faint"}`}>
+            <Link key={it.href} href={it.href} className={`relative isolate flex w-16 flex-col items-center gap-1 rounded-[18px] py-2.5 text-[11px] ${on ? "font-bold text-forest-700" : "font-semibold text-faint"}`}>
+              {on && <motion.span layoutId="rail-pill" transition={SPRING} className="absolute inset-0 -z-10 rounded-[18px] bg-forest-50" />}
               <NavIcon name={it.icon} size={20} />{it.short}
             </Link>
           );
@@ -130,7 +134,7 @@ export function MobileNav({ items, name, role }: { items: NavItem[]; name: strin
           const on = isActive(path, it.href);
           return (
             <Link key={it.href} href={it.href} className={`flex flex-1 flex-col items-center gap-1 pt-2.5 text-[11px] ${on ? "font-bold text-forest-700" : "font-semibold text-faint"}`}>
-              <span className={`inline-flex rounded-full px-4 py-1 ${on ? "bg-forest-50" : ""}`}><NavIcon name={it.icon} size={20} /></span>{it.short}
+              <span className="relative isolate inline-flex rounded-full px-4 py-1">{on && <motion.span layoutId="tab-pill" transition={SPRING} className="absolute inset-0 -z-10 rounded-full bg-forest-50" />}<NavIcon name={it.icon} size={20} /></span>{it.short}
             </Link>
           );
         })}
@@ -138,10 +142,11 @@ export function MobileNav({ items, name, role }: { items: NavItem[]; name: strin
           <span className="inline-flex rounded-full px-4 py-1"><Icon name="dots" size={20} /></span>More
         </button>
       </nav>
+      <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-40 md:hidden" role="dialog" aria-label="Menu">
-          <button aria-label="Close menu" className="absolute inset-0 bg-[rgba(14,26,20,0.5)]" onClick={() => setOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 flex w-[310px] flex-col gap-5 overflow-y-auto rounded-r-[28px] bg-white px-3.5 pb-6 pt-4">
+        <motion.div key="menu" className="fixed inset-0 z-40 md:hidden" role="dialog" aria-label="Menu" initial={{ opacity: 1 }} exit={{ opacity: 1 }}>
+          <motion.button aria-label="Close menu" className="absolute inset-0 bg-[rgba(14,26,20,0.5)]" onClick={() => setOpen(false)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} />
+          <motion.aside className="absolute inset-y-0 left-0 flex w-[310px] flex-col gap-5 overflow-y-auto rounded-r-[28px] bg-white px-3.5 pb-6 pt-4" initial={{ x: "-100%" }} animate={{ x: 0 }} exit={{ x: "-100%" }} transition={{ duration: 0.35, ease: EASE }}>
             <div className="flex items-center gap-2.5 px-1.5"><Logo /><span className="text-lg font-extrabold">KN Agency</span>
               <button aria-label="Close menu" onClick={() => setOpen(false)} className="ml-auto inline-flex h-11 w-11 items-center justify-center rounded-full bg-field"><Icon name="x" size={18} stroke={2} /></button></div>
             <div className="flex items-center gap-3 rounded-[20px] bg-field p-3.5"><Avatar name={name} size={44} /><div className="flex flex-col"><span className="text-[15px] font-extrabold">{name}</span><span className="text-xs text-faint">{role}</span></div></div>
@@ -162,9 +167,10 @@ export function MobileNav({ items, name, role }: { items: NavItem[]; name: strin
               ))}
               <SignOut className="h-12 px-4 text-[15px] font-semibold" />
             </nav>
-          </aside>
-        </div>
+          </motion.aside>
+        </motion.div>
       )}
+      </AnimatePresence>
     </>
   );
 }

@@ -5,6 +5,7 @@ import { BOARD_GROUPS, STAGES } from "@/lib/constants";
 import { ProjectCard, leadOf } from "@/components/project";
 import { Avatar, Btn, Chip, Empty, PageHead } from "@/components/ui";
 import { Flash } from "@/lib/flash";
+import { ActivePill, Stagger, StaggerItem } from "@/components/motion";
 import { niceDate, todayWAT, workingDaysUntil } from "@/lib/dates";
 
 export const metadata: Metadata = { title: "Projects" };
@@ -43,12 +44,12 @@ export default async function Projects({ searchParams }: { searchParams: Promise
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1">
           {FILTERS.map((f) => (
-            <Link key={f.key} href={link({ filter: f.key })} className={`whitespace-nowrap rounded-full px-4 py-2 text-[13px] font-semibold ${filter === f.key ? "bg-forest-700 text-white" : "bg-white text-slate"}`}>{f.label}</Link>
+            <Link key={f.key} href={link({ filter: f.key })} className={`relative isolate whitespace-nowrap rounded-full px-4 py-2 text-[13px] font-semibold transition-colors ${filter === f.key ? "text-white" : "bg-white text-slate hover:text-ink"}`}>{filter === f.key && <ActivePill id="filter-pill" className="rounded-full bg-forest-700" />}{f.label}</Link>
           ))}
         </div>
         <div className="flex rounded-full bg-white p-1">
           {(["board", "list"] as const).map((v) => (
-            <Link key={v} href={link({ view: v })} className={`rounded-full px-4 py-1.5 text-[13px] font-semibold capitalize ${view === v ? "bg-forest-50 text-forest-700" : "text-slate"}`}>{v}</Link>
+            <Link key={v} href={link({ view: v })} className={`relative isolate rounded-full px-4 py-1.5 text-[13px] font-semibold capitalize ${view === v ? "text-forest-700" : "text-slate"}`}>{view === v && <ActivePill id="view-pill" className="rounded-full bg-forest-50" />}{v}</Link>
           ))}
         </div>
       </div>
@@ -61,7 +62,7 @@ export default async function Projects({ searchParams }: { searchParams: Promise
             return (
               <section key={g.name} className="flex w-[300px] shrink-0 flex-col gap-3.5">
                 <div className="flex items-center justify-between px-1"><h2 className="text-[15px] font-extrabold">{g.name}</h2><span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-bold text-slate">{col.length}</span></div>
-                {col.length === 0 ? <div className="rounded-[20px] border-2 border-dashed border-[#D5DCD7] px-4 py-8 text-center text-[13px] text-faint">Nothing here</div> : col.map((p) => <ProjectCard key={p.id} p={p} members={members} />)}
+                {col.length === 0 ? <div className="rounded-[20px] border-2 border-dashed border-[#D5DCD7] px-4 py-8 text-center text-[13px] text-faint">Nothing here</div> : <Stagger className="flex flex-col gap-3.5">{col.map((p) => <StaggerItem key={p.id}><ProjectCard p={p} members={members} /></StaggerItem>)}</Stagger>}
               </section>
             );
           })}
