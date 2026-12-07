@@ -10,6 +10,7 @@ import { addChecklistAction, addDeliverableAction, contextCallDoneAction, decide
 import { Avatar, Btn, Card, Chip, Field, Icon, Info, Note, PageHead, Select, StageBar, TextLink } from "@/components/ui";
 import { Flash } from "@/lib/flash";
 import { SubmitButton } from "@/components/pending";
+import { ProjectPeople } from "@/components/project-people";
 
 export const metadata: Metadata = { title: "Project" };
 
@@ -197,10 +198,14 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
             </Card>
           )}
 
-          <Card title="People">
-            <div className="flex items-center gap-3">{lead ? <Avatar name={lead.full_name} src={lead.avatar_url} size={40} /> : <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#FFF4E0] text-[#9A4A00]"><Icon name="alert" size={18} /></span>}<div className="flex flex-col"><span className="text-sm font-bold">{lead?.full_name ?? "No lead yet"}</span><span className="text-xs text-faint">Project lead</span></div></div>
-            {team.filter((m) => m.id !== lead?.id).map((m) => <div key={m.id} className="flex items-center gap-3"><Avatar name={m.full_name} src={m.avatar_url} size={32} /><span className="text-sm">{m.full_name}</span></div>)}
-          </Card>
+          <ProjectPeople
+            projectId={id}
+            lead={lead ? ((m: { id: string; full_name: string; title: string | null; avatar_url: string | null }) => ({ id: m.id, full_name: m.full_name, title: m.title, avatar_url: m.avatar_url }))(lead) : null}
+            crew={team.filter((m) => m.id !== lead?.id && m.role !== "owner").map((m: { id: string; full_name: string; title: string | null; avatar_url: string | null }) => ({ id: m.id, full_name: m.full_name, title: m.title, avatar_url: m.avatar_url }))}
+            candidates={members.filter((m) => m.status !== "deactivated" && m.role !== "owner" && m.id !== lead?.id && !team.some((t) => t.id === m.id)).map((m: { id: string; full_name: string; title: string | null; avatar_url: string | null }) => ({ id: m.id, full_name: m.full_name, title: m.title, avatar_url: m.avatar_url }))}
+            canAdd={!done && (owner || me.id === project.lead_id)}
+            canRemove={!done && owner}
+          />
 
           <Card title="Upcoming calls">
             {(calls ?? []).length === 0 ? <p className="text-sm text-slate">No calls yet.</p> : (calls ?? []).map((c) => (

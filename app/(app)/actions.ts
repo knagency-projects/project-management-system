@@ -350,3 +350,33 @@ export async function setPasswordAction(fd: FormData) {
   await supabase.rpc("mark_password_set");
   back("/settings", "ok", "Password saved. Use it next time you log in.");
 }
+
+// ---------- project people (owner or the project's lead can add; only the owner removes)
+export async function addProjectPeople(projectId: string, memberIds: string[]): Promise<{ error?: string; ok?: string }> {
+  const { me, supabase } = await ctx();
+  const { data: p } = await supabase.from("projects").select("lead_id,name").eq("id", projectId).single();
+  if (!p) return { error: "Project not found." };
+  if (me.role !== "owner" && p.lead_id !== me.id) return { error: "Only Kenny or the project lead can add people." };
+  const { data: owner } = await supabase.from("members").select("id").eq("role", "owner").maybeSingle();
+  const ids = [...new Set(memberIds)].filter((id) => id && id !== owner?.id && id !== p.lead_id);
+  if (!ids.length) return { error: "Pick at least one person." };
+  const { error } = await supabase.from("project_members").upsert(ids.map((member_id) => ({ project_id: projectId, member_id })), { onConflict: "project_id,member_id", ignoreDuplicates: true });
+  if (error) return { error: friendly(error.message) };
+  const { data: names } = await supabase.from("members").select("full_name").in("id", ids);
+  await log(supabase, projectId, me.id, `${me.full_name} added ${(names ?? []).map((n) => n.full_name).join(", ")} to the project`);
+  revalidatePath(`/projects/${projectId}`);
+  revalidatePath("/", "layout");
+  return { ok: ids.length === 1 ? "Added to the project." : `${ids.length} people added.` };
+}
+
+export async function removeProjectPerson(projectId: string, memberId: string): Promise<{ error?: string; ok?: string }> {
+  const { me, supabase } = await ctx();
+  if (me.role !== "owner") return { error: "Only Kenny can remove people from a project." };
+  const { error } = await supabase.from("project_members").delete().eq("project_id", projectId).eq("member_id", memberId);
+  if (error) return { error: friendly(error.message) };
+  const { data: m } = await supabase.from("members").select("full_name").eq("id", memberId).maybeSingle();
+  await log(supabase, projectId, me.id, `${me.full_name} removed ${m?.full_name ?? "someone"} from the project`);
+  revalidatePath(`/projects/${projectId}`);
+  revalidatePath("/", "layout");
+  return { ok: "Removed from the project." };
+}
