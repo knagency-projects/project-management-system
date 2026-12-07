@@ -3,6 +3,7 @@ import { useActionState, useRef, useState } from "react";
 import { CodeInput } from "./code-input";
 import { signIn, type SignInState } from "./actions";
 import { Note } from "@/components/ui";
+import { EyeToggle } from "@/components/eye-toggle";
 
 const line = "flex flex-col gap-1 border-b-[1.5px] border-[#D5DBD6] pb-2.5 focus-within:border-[#13241A]";
 const primary = "h-[54px] rounded-full bg-[#13241A] text-[15px] font-semibold text-white disabled:opacity-60";
@@ -33,9 +34,7 @@ export function SignInForm({ note }: { note?: string }) {
             <span className="text-xs text-[#6B7A70]">Password</span>
             <span className="flex items-center gap-2">
               <input name="password" type={show ? "text" : "password"} autoComplete="current-password" required className="min-w-0 flex-1 bg-transparent text-base outline-none" />
-              <button type="button" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"} className="inline-flex h-8 w-8 items-center justify-center">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" /></svg>
-              </button>
+              <EyeToggle shown={show} onToggle={() => setShow(!show)} />
             </span>
           </label>
           <button disabled={pending} className={primary}>{pending ? "Signing in..." : "Log in"}</button>

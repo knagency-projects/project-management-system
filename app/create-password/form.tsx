@@ -3,6 +3,7 @@ import { useActionState, useState } from "react";
 import { createPassword, type PwState } from "./actions";
 import { Note } from "@/components/ui";
 import { PasswordStrength } from "@/components/password-strength";
+import { EyeToggle } from "@/components/eye-toggle";
 
 const line = "flex flex-col gap-1 border-b-[1.5px] border-[#D5DBD6] pb-2.5 focus-within:border-[#13241A]";
 
@@ -18,7 +19,7 @@ export function PasswordForm() {
         <span className="text-xs text-[#6B7A70]">Create password</span>
         <span className="flex items-center gap-2">
           <input name="password" type={show ? "text" : "password"} autoComplete="new-password" required minLength={10} value={pw} onChange={(e) => setPw(e.target.value)} autoFocus className="min-w-0 flex-1 bg-transparent text-base outline-none" />
-          <button type="button" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"} className="text-xs font-semibold text-[#6B7A70]">{show ? "Hide" : "Show"}</button>
+          <EyeToggle shown={show} onToggle={() => setShow(!show)} />
         </span>
       </label>
       <div className="-mt-3"><PasswordStrength password={pw} /></div>
