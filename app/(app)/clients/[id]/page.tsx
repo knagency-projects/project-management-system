@@ -5,10 +5,10 @@ import { supabaseServer } from "@/lib/supabase/server";
 import type { Contact } from "@/lib/types";
 import { addContactAction } from "../../actions";
 import { ProjectCard } from "@/components/project";
-import { Avatar, Btn, Card, Chip, Field, PageHead, Select, TextLink } from "@/components/ui";
+import { Avatar, Btn, Card, Chip, Field, PageHead, TextLink } from "@/components/ui";
 import { DraftForm } from "@/components/draft";
 import { PhoneInput } from "@/components/phone-input";
-import { TITLES } from "@/lib/constants";
+import { TitleSelect } from "@/components/title-select";
 import { Flash } from "@/lib/flash";
 
 export const metadata: Metadata = { title: "Client" };
@@ -50,7 +50,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
               <DraftForm draftKey={`contact-${id}`} action={addContactAction} className="mt-4 flex flex-col gap-3">
                 <input type="hidden" name="client_id" value={id} />
                 <div className="grid gap-3 sm:grid-cols-[120px_1fr]">
-                  <Select label="Title" name="title" options={[{ value: "", label: "None" }, ...TITLES.map((t) => ({ value: t, label: t }))]} />
+                  <TitleSelect name="title" />
                   <Field label="Full name" name="full_name" required />
                 </div>
                 <Field label="Role" name="role" />

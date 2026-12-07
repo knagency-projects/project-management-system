@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { requireMe } from "@/lib/data";
 import { createClientAction } from "../../actions";
-import { Btn, Card, Field, PageHead, Select, TextLink } from "@/components/ui";
+import { Btn, Card, Field, PageHead, TextLink } from "@/components/ui";
 import { DraftForm } from "@/components/draft";
 import { PhoneInput } from "@/components/phone-input";
-import { TITLES } from "@/lib/constants";
+import { TitleSelect } from "@/components/title-select";
 import { Flash } from "@/lib/flash";
 
 export const metadata: Metadata = { title: "Add client" };
@@ -25,7 +25,7 @@ export default async function NewClient({ searchParams }: { searchParams: Promis
         </Card>
         <Card title="Main contact">
           <div className="grid gap-4 sm:grid-cols-[130px_1fr]">
-            <Select label="Title" name="contact_title" options={[{ value: "", label: "None" }, ...TITLES.map((t) => ({ value: t, label: t }))]} />
+            <TitleSelect name="contact_title" />
             <Field label="Full name" name="contact_name" />
           </div>
           <Field label="Role" name="contact_role" placeholder="e.g. Head of Sales" />
