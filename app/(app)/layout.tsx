@@ -1,9 +1,11 @@
 import { requireMe, listProjects } from "@/lib/data";
 import { Sidebar, Rail, Topbar, MobileNav, type NavItem } from "@/components/nav";
 import { supabaseServer } from "@/lib/supabase/server";
+import { redirect } from "next/navigation";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const me = await requireMe();
+  if (!me.password_set) redirect("/create-password");
   const owner = me.role === "owner";
   const projects = await listProjects();
   const mine = projects.filter((p) => p.lifecycle === "active" && (p.lead_id === me.id || p.project_members.some((m) => m.member_id === me.id))).length;

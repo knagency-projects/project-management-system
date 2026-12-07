@@ -8,7 +8,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   const { error } = await searchParams;
   const note =
     error === "not-a-member" ? "Your account isn't active in this workspace. Ask Kenny to check your invite." :
-    error === "link" ? "That sign-in link has expired or was already used. Send a new one." : undefined;
+    error === "link" ? "That sign-in link has expired. Use “Get a code” instead." : undefined;
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#E7E9E6] p-3 sm:p-8">
       <div className="flex w-full max-w-[1120px] flex-wrap gap-7 rounded-[32px] bg-white p-3 shadow-[0_30px_80px_rgba(19,36,26,0.08)] sm:rounded-[44px] sm:p-7">

@@ -341,5 +341,6 @@ export async function setPasswordAction(fd: FormData) {
   if (pw.length < 10) back("/settings", "err", "Use at least 10 characters.");
   const { error } = await supabase.auth.updateUser({ password: pw });
   if (error) back("/settings", "err", error.message);
-  back("/settings", "ok", "Password saved. You can now log in with it.");
+  await supabase.rpc("mark_password_set");
+  back("/settings", "ok", "Password saved. Use it next time you log in.");
 }
