@@ -14,7 +14,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   let setupIssues = 0;
   if (owner) {
     const supabase = await supabaseServer();
-    const { count } = await supabase.from("integrations").select("provider", { count: "exact", head: true }).in("provider", ["zoom", "fathom"]).in("status", ["needs_setup", "error"]);
+    const { count } = await supabase.from("integrations").select("provider", { count: "exact", head: true }).in("provider", ["zoom", "fathom", "email"]).in("status", ["needs_setup", "error"]);
     setupIssues = count ?? 0;
   }
   const supa = await supabaseServer();

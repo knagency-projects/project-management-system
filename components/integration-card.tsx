@@ -79,7 +79,7 @@ function WebhookBlock({ url, steps, connected }: { url: string; steps: string[];
   );
 }
 
-export function IntegrationCard({ def, saved, status }: { def: IntegrationDef; saved: Saved[]; status: Status }) {
+export function IntegrationCard({ def, saved, status, extra }: { def: IntegrationDef; saved: Saved[]; status: Status; extra?: React.ReactNode }) {
   const [state, save, saving] = useActionState<IntState, FormData>(saveIntegration, {});
   const [test, setTest] = useState<IntState>({});
   const [testing, startTest] = useTransition();
@@ -92,7 +92,7 @@ export function IntegrationCard({ def, saved, status }: { def: IntegrationDef; s
   return (
     <section className="flex flex-col gap-5 rounded-[24px] bg-white p-5 sm:p-7">
       <div className="flex items-start gap-4">
-        <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-forest-50 text-forest-700"><Icon name={def.provider === "zoom" ? "video" : "file"} size={22} /></span>
+        <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-forest-50 text-forest-700"><Icon name={def.provider === "zoom" ? "video" : def.provider === "email" ? "mail" : "file"} size={22} /></span>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2.5"><h2 className="text-lg font-extrabold">{def.name}</h2><Chip tone={s.tone}>{s.label}</Chip></div>
           <p className="text-sm leading-relaxed text-slate">{def.does}</p>
@@ -102,6 +102,8 @@ export function IntegrationCard({ def, saved, status }: { def: IntegrationDef; s
       {status.note && !message.ok && !message.error && (
         <Note tone={status.status === "connected" ? "green" : status.status === "error" ? "red" : "gray"} icon={status.status === "connected" ? "check" : "alert"}>{status.note}</Note>
       )}
+
+      {extra}
 
       <div className="rounded-2xl bg-canvas p-4">
         <button type="button" onClick={() => setHelp(!help)} aria-expanded={help} className="flex w-full items-center justify-between text-sm font-bold">
@@ -152,7 +154,7 @@ export function IntegrationCard({ def, saved, status }: { def: IntegrationDef; s
           <button type="button" disabled={!complete || testing} onClick={() => startTest(async () => setTest(await testIntegration(def.provider)))}
             title={complete ? undefined : "Save every field first"}
             className="inline-flex h-11 items-center gap-2 rounded-full border border-line bg-white px-5 text-sm font-semibold transition hover:bg-field disabled:cursor-not-allowed disabled:opacity-50">
-            {testing ? <Spinner /> : <Icon name="plug" size={15} stroke={2} />}{testing ? "Testing..." : "Test connection"}
+            {testing ? <Spinner /> : <Icon name={def.provider === "email" ? "mail" : "plug"} size={15} stroke={2} />}{testing ? (def.provider === "email" ? "Sending..." : "Testing...") : def.provider === "email" ? "Send me a test email" : "Test connection"}
           </button>
         </div>
       </form>

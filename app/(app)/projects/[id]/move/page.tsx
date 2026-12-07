@@ -20,6 +20,8 @@ export default async function Move({ params, searchParams }: { params: Promise<{
     supabase.from("checklist_items").select("*").eq("project_id", id),
     supabase.from("deliverables").select("state").eq("project_id", id),
   ]);
+  const { data: emailRow } = await supabase.from("integrations").select("enabled").eq("provider", "email").maybeSingle();
+  const emailOn = Boolean(emailRow?.enabled);
   const { data: contacts } = p ? await supabase.from("contacts").select("full_name,email").eq("client_id", p.client_id).eq("gets_updates", true) : { data: [] };
   if (!p) notFound();
   const to = p.stage + 1;
@@ -61,7 +63,7 @@ export default async function Move({ params, searchParams }: { params: Promise<{
                 <label className="flex items-center gap-2.5 text-sm font-semibold"><input type="checkbox" name="send_email" defaultChecked className="accent-forest-700" />Email {recipients.map((r) => r.full_name).join(", ")}</label>
                 <Field label="Subject" name="subject" defaultValue={`${p.name}: we're now at ${STAGES[to - 1]}`} />
                 <Field label="Message" name="body" textarea rows={7} defaultValue={`Hi ${recipients[0].full_name.split(" ")[0]},\n\nQuick update on ${p.name}: we've finished ${STAGES[p.stage - 1].toLowerCase()} and moved on to ${STAGES[to - 1].toLowerCase()}.\n\nNo action needed from you right now. We'll be in touch if anything changes.\n\nKenny`} />
-                <Note tone="gray" icon="mail">Kenny is copied on every client email. Emails queue until email setup is finished.</Note>
+                <Note tone="gray" icon="mail">{emailOn ? "This goes out within a minute in the KN Agency design. Kenny is copied on every client email." : "Client email is switched off, so this will wait in the outbox until Kenny turns it on."}</Note>
               </>
             )}
             <div className="flex flex-wrap gap-2.5"><Btn type="submit" icon="arrowr">Move to {STAGES[to - 1]}</Btn><Btn href={`/projects/${id}`} kind="secondary">Cancel</Btn></div>

@@ -217,8 +217,9 @@ export async function moveStageAction(fd: FormData) {
     const { data: contacts } = await supabase.from("contacts").select("full_name,email").eq("client_id", p!.client_id).eq("gets_updates", true);
     const recipients = (contacts ?? []).filter((c) => c.email);
     if (recipients.length) {
-      await supabase.from("notifications").upsert({ project_id: id, transition_key: `stage-${to}`, recipients, subject: s(fd, "subject") || `${p!.name}: ${STAGES[to - 1]}`, body: s(fd, "body"), created_by: me.id }, { onConflict: "project_id,transition_key", ignoreDuplicates: true });
-      mail = " The client email is queued and will send once email setup is finished.";
+      await supabase.from("notifications").upsert({ project_id: id, transition_key: `stage-${to}`, stage: to, recipients, subject: s(fd, "subject") || `${p!.name}: ${STAGES[to - 1]}`, body: s(fd, "body"), created_by: me.id }, { onConflict: "project_id,transition_key", ignoreDuplicates: true });
+      const { data: emailOn } = await supabase.from("integrations").select("enabled").eq("provider", "email").maybeSingle();
+      mail = emailOn?.enabled ? " The client email goes out within a minute, with Kenny copied." : " The client email is saved in the outbox and will go out once Kenny switches client email on.";
     } else {
       mail = " No client contact is set to get updates, so no email was queued.";
     }

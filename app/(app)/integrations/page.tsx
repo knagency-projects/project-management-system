@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { requireMe } from "@/lib/data";
 import { supabaseServer } from "@/lib/supabase/server";
-import { LATER_INTEGRATIONS, LIVE_INTEGRATIONS } from "@/lib/integrations";
+import { EMAIL_INTEGRATION, LATER_INTEGRATIONS, LIVE_INTEGRATIONS } from "@/lib/integrations";
+import { EmailOutbox, EmailSwitch, type OutboxEmail } from "@/components/email-outbox";
 import { IntegrationCard } from "@/components/integration-card";
 import { Icon, PageHead } from "@/components/ui";
 import { Stagger, StaggerItem } from "@/components/motion";
@@ -16,11 +17,16 @@ export default async function Integrations() {
   const supabase = await supabaseServer();
   // Only safe columns: secret values are never selected (they aren't in this table anyway, just their last 4 characters).
   const [{ data: statuses }, { data: fields }, { data: unfiled }, { data: active }] = await Promise.all([
-    supabase.from("integrations").select("provider,status,note,tested_at"),
+    supabase.from("integrations").select("provider,status,note,tested_at,enabled"),
     supabase.from("integration_fields").select("provider,field,is_secret,value,last4,updated_at"),
     supabase.from("recordings").select("id,title,meeting_title,url,share_url,started_at,ended_at,summary,action_items,match_note,project_id").is("project_id", null).order("started_at", { ascending: false }).limit(30),
     supabase.from("projects").select("id,name,client:clients(name)").eq("lifecycle", "active").order("name"),
   ]);
+  const { data: outbox } = await supabase.from("notifications").select("id,subject,body,status,created_at,sent_at,last_error,attempts,recipients,project:projects(id,name)").order("created_at", { ascending: false }).limit(30);
+  const emailStatus = statuses?.find((s) => s.provider === "email") ?? { status: "needs_setup", note: null, tested_at: null, enabled: false };
+  const emailFields = (fields ?? []).filter((f) => f.provider === "email");
+  const emailReady = ["smtp_user", "smtp_pass"].every((k) => emailFields.some((f) => f.field === k)) && emailFields.some((f) => f.field === "from_email" && f.value);
+  const waiting = (outbox ?? []).filter((e) => e.status === "queued").length;
   const projectOptions = (active ?? []).map((x) => ({ value: x.id, label: x.name, meta: (x.client as { name?: string } | null)?.name }));
   return (
     <>
@@ -39,6 +45,11 @@ export default async function Integrations() {
           );
         })}
       </Stagger>
+      <div className="grid gap-5 xl:grid-cols-2">
+        <IntegrationCard def={EMAIL_INTEGRATION} saved={emailFields} status={emailStatus}
+          extra={<EmailSwitch enabled={Boolean(emailStatus.enabled)} ready={emailReady} waiting={waiting} />} />
+        <EmailOutbox emails={(outbox ?? []) as unknown as OutboxEmail[]} />
+      </div>
       <UnfiledRecordings recordings={(unfiled ?? []) as Recording[]} projects={projectOptions} />
       <section className="flex flex-col gap-3">
         <h2 className="text-base font-extrabold">Coming later</h2>
