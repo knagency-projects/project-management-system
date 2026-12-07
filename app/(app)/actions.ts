@@ -339,6 +339,7 @@ export async function setPasswordAction(fd: FormData) {
   const { supabase } = await ctx();
   const pw = s(fd, "password");
   if (pw.length < 10) back("/settings", "err", "Use at least 10 characters.");
+  if (pw !== s(fd, "confirm")) back("/settings", "err", "The two passwords don't match.");
   const { error } = await supabase.auth.updateUser({ password: pw });
   if (error) back("/settings", "err", error.message);
   await supabase.rpc("mark_password_set");
