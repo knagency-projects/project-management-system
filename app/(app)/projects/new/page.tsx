@@ -6,6 +6,7 @@ import { createProjectAction } from "../../actions";
 import { Btn, Card, Field, Info, Note, PageHead, Select, TextLink } from "@/components/ui";
 import { Flash } from "@/lib/flash";
 import { DraftForm } from "@/components/draft";
+import { PeoplePicker } from "@/components/people-picker";
 import { MoneyInput } from "@/components/money-input";
 import { DeliverableList } from "@/components/deliverable-list";
 import { todayWAT } from "@/lib/dates";
@@ -35,17 +36,7 @@ export default async function NewProject({ searchParams }: { searchParams: Promi
             <DeliverableList />
           </Card>
           <Card title="2. People">
-            <Select label="Project lead" name="lead_id" options={[{ value: "", label: "Choose later" }, ...people.map((m) => ({ value: m.id, label: m.full_name }))]} />
-            <fieldset className="flex flex-col gap-2">
-              <legend className="mb-2 text-[13px] font-bold">Also working on it</legend>
-              <div className="flex flex-wrap gap-2">
-                {people.map((m) => (
-                  <label key={m.id} className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-field px-3.5 py-2 text-sm has-[:checked]:bg-forest-50 has-[:checked]:text-forest-700">
-                    <input type="checkbox" name="collaborators" value={m.id} className="accent-forest-700" />{m.full_name}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+            <PeoplePicker people={people.map((m) => ({ id: m.id, full_name: m.full_name, title: m.title, avatar_url: m.avatar_url, role: m.role }))} />
           </Card>
         </div>
         <div className="flex flex-col gap-5">

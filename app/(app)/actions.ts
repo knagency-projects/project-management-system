@@ -74,7 +74,9 @@ export async function createProjectAction(fd: FormData) {
     .select("id")
     .single();
   if (error || !p) return back("/projects/new", "err", friendly(error?.message ?? "Could not save"));
-  const collaborators = fd.getAll("collaborators").map(String).filter((id) => id && id !== lead_id);
+  // The owner sees every project already, so is never added as a collaborator; the lead isn't listed twice.
+  const { data: ownerRow } = await supabase.from("members").select("id").eq("role", "owner").maybeSingle();
+  const collaborators = fd.getAll("collaborators").map(String).filter((id) => id && id !== lead_id && id !== ownerRow?.id);
   const memberRows = [...new Set([lead_id, ...collaborators].filter(Boolean))].map((member_id) => ({ project_id: p.id, member_id }));
   if (memberRows.length) await supabase.from("project_members").insert(memberRows);
   const deliverables = fd.getAll("deliverable").map((x) => String(x).trim()).filter(Boolean);
