@@ -393,3 +393,19 @@ export async function fileRecording(recordingId: string, projectId: string | nul
   if (projectId) revalidatePath(`/projects/${projectId}`);
   return { ok: projectId ? "Filed." : "Removed from the project." };
 }
+
+// ---------- deliverable status, saved instantly from the status pill
+export async function setDeliverableState(projectId: string, deliverableId: string, state: string, quickWin: boolean): Promise<{ error?: string }> {
+  const { me, supabase } = await ctx();
+  if (!["not_started", "building", "testing", "delivered", "removed"].includes(state)) return { error: "Unknown status." };
+  const patch: Record<string, unknown> = { state };
+  if (state === "delivered") { patch.delivered_at = new Date().toISOString(); patch.is_quick_win = quickWin; }
+  else { patch.delivered_at = null; patch.is_quick_win = false; }
+  const { data: d, error } = await supabase.from("deliverables").update(patch).eq("id", deliverableId).eq("project_id", projectId).select("name").single();
+  if (error) return { error: friendly(error.message) };
+  const label = { not_started: "not started", building: "building", testing: "testing", delivered: quickWin ? "delivered (quick win)" : "delivered", removed: "removed" }[state];
+  await log(supabase, projectId, me.id, `${me.full_name} set "${d?.name}" to ${label}`);
+  revalidatePath(`/projects/${projectId}`);
+  revalidatePath("/", "layout");
+  return {};
+}

@@ -11,10 +11,12 @@ export type Option = { value: string; label: string; icon?: ReactNode; meta?: st
  * Opens with a soft fade and scale, supports search, arrow keys, Enter, Escape and type-to-jump.
  * Controlled: the parent owns `value`; put a hidden input next to it to submit with a form.
  */
-export function PrettySelect({ value, onChange, options, label, searchable, creatable, searchPlaceholder = "Search country or code", renderValue, className = "", menuClassName = "", placeholder = "Choose" }: {
+export function PrettySelect({ value, onChange, options, label, searchable, creatable, align = "left", searchPlaceholder = "Search country or code", renderValue, className = "", menuClassName = "", placeholder = "Choose" }: {
   value: string; onChange: (v: string) => void; options: Option[]; label: string; searchable?: boolean;
   /** Offer "Add …" when the search finds no exact match, so people can type their own value. */
   creatable?: boolean; searchPlaceholder?: string;
+  /** Open the menu lined up with the right edge (for controls near the right of the screen). */
+  align?: "left" | "right";
   renderValue?: (o: Option | undefined) => ReactNode; className?: string; menuClassName?: string; placeholder?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -94,8 +96,8 @@ export function PrettySelect({ value, onChange, options, label, searchable, crea
         {open && (
           <motion.div
             initial={{ opacity: 0, y: -6, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4, scale: 0.98 }}
-            transition={{ duration: 0.2, ease: EASE }} style={{ transformOrigin: "top left" }}
-            className={`absolute left-0 top-[calc(100%+8px)] z-50 flex flex-col overflow-hidden rounded-[20px] border border-line bg-white p-1.5 shadow-[0_20px_50px_rgba(17,24,39,0.16)] ${menuClassName}`}>
+            transition={{ duration: 0.2, ease: EASE }} style={{ transformOrigin: align === "right" ? "top right" : "top left" }}
+            className={`absolute ${align === "right" ? "right-0" : "left-0"} top-[calc(100%+8px)] z-50 flex flex-col overflow-hidden rounded-[20px] border border-line bg-white p-1.5 shadow-[0_20px_50px_rgba(17,24,39,0.16)] ${menuClassName}`}>
             {searchable && (
               <div className="mb-1 flex h-11 shrink-0 items-center gap-2 rounded-[14px] bg-field px-3 text-faint">
                 <Icon name="search" size={16} />

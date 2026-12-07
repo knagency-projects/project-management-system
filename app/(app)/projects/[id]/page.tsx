@@ -12,6 +12,7 @@ import { Flash } from "@/lib/flash";
 import { SubmitButton } from "@/components/pending";
 import { ProjectPeople } from "@/components/project-people";
 import { NextStepCard } from "@/components/next-step-card";
+import { DeliverablesCard } from "@/components/deliverables-card";
 import { ProjectRecordings, type Recording } from "@/components/recordings";
 
 export const metadata: Metadata = { title: "Project" };
@@ -114,33 +115,8 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
             )}
           </Card>
 
-          <Card title="Deliverables" right={<span className="text-[13px] text-slate">{deliverables.filter((d) => d.state === "delivered").length} of {deliverables.filter((d) => d.state !== "removed").length} delivered</span>}>
-            {deliverables.length === 0 && <p className="text-sm text-slate">No deliverables yet. Add the first one below.</p>}
-            {deliverables.map((d, i) => (
-              <form key={d.id} action={setDeliverableAction} className="flex flex-wrap items-center gap-3 border-t border-line pt-3 first:border-t-0 first:pt-0">
-                <input type="hidden" name="deliverable_id" value={d.id} /><input type="hidden" name="project_id" value={id} />
-                <span className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[13px] font-extrabold ${d.state === "delivered" ? "bg-forest-700 text-white" : d.state === "removed" ? "bg-field text-faint" : "bg-forest-50 text-forest-700"}`}>{d.state === "delivered" ? <Icon name="check" size={14} stroke={3} /> : i + 1}</span>
-                <span className="flex min-w-[160px] flex-1 flex-col"><span className={`text-[15px] font-bold ${d.state === "removed" ? "text-faint line-through" : ""}`}>{d.name}</span>{d.is_quick_win && <span className="text-xs font-semibold text-forest-700">Quick win</span>}</span>
-                <Chip tone={DSTATE[d.state].tone}>{DSTATE[d.state].label}</Chip>
-                {!done && (
-                  <span className="flex items-center gap-2">
-                    <select name="state" defaultValue={d.state} aria-label={`Status of ${d.name}`} className="h-9 rounded-full bg-field px-3 text-[13px] outline-none">
-                      {Object.entries(DSTATE).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-                    </select>
-                    {!qwDone && <label className="inline-flex items-center gap-1.5 text-xs text-slate"><input type="checkbox" name="quick_win" className="accent-forest-700" />Quick win</label>}
-                    <SubmitButton pendingText="Saving" className="inline-flex h-9 items-center gap-1.5 rounded-full bg-forest-50 px-3.5 text-[13px] font-bold text-forest-700">Save</SubmitButton>
-                  </span>
-                )}
-              </form>
-            ))}
-            {!done && (
-              <form action={addDeliverableAction} className="flex gap-2">
-                <input type="hidden" name="project_id" value={id} />
-                <input name="name" placeholder={`Deliverable ${deliverables.length + 1}`} aria-label="New deliverable" className="h-11 flex-1 rounded-full bg-field px-4 text-sm outline-none focus:bg-white focus:ring-2 focus:ring-forest-700" />
-                <Btn type="submit" kind="soft" icon="plus">Add</Btn>
-              </form>
-            )}
-          </Card>
+          <DeliverablesCard projectId={id} readOnly={done}
+            deliverables={deliverables.map((d) => ({ id: d.id, name: d.name, state: d.state, is_quick_win: d.is_quick_win }))} />
 
           <ProjectRecordings recordings={(recs ?? []) as Recording[]} projects={projectOptions} owner={owner} />
 
