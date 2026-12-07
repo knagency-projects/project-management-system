@@ -9,6 +9,8 @@ import { STAGES } from "@/lib/constants";
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const back = (path: string, kind: "ok" | "err", msg: string): never => redirect(`${path}${path.includes("?") ? "&" : "?"}${kind}=${encodeURIComponent(msg)}`);
 const friendly = (m: string) => m.replace(/^.*?exception:?\s*/i, "");
+/** Optional website: blank stays blank, "acme.com" becomes "https://acme.com". */
+const site = (v: string) => (!v ? null : /^https?:\/\//i.test(v) ? v : `https://${v}`);
 
 async function ctx() {
   const me = await requireMe();
@@ -24,11 +26,11 @@ export async function createClientAction(fd: FormData) {
   const { me, supabase } = await ctx();
   const name = s(fd, "name");
   if (!name) back("/clients/new", "err", "Add the business name.");
-  const { data, error } = await supabase.from("clients").insert({ name, industry: s(fd, "industry") || null, website: s(fd, "website") || null, notes: s(fd, "notes") || null }).select("id").single();
+  const { data, error } = await supabase.from("clients").insert({ name, industry: s(fd, "industry") || null, website: site(s(fd, "website")), notes: s(fd, "notes") || null }).select("id").single();
   if (error || !data) return back("/clients/new", "err", friendly(error?.message ?? "Could not save"));
   const contact = s(fd, "contact_name");
   if (contact) {
-    await supabase.from("contacts").insert({ client_id: data.id, full_name: contact, role: s(fd, "contact_role") || null, email: s(fd, "contact_email") || null, phone: s(fd, "contact_phone") || null, is_decision_maker: fd.get("decision_maker") === "on", gets_updates: fd.get("gets_updates") === "on" });
+    await supabase.from("contacts").insert({ client_id: data.id, title: s(fd, "contact_title") || null, full_name: contact, role: s(fd, "contact_role") || null, email: s(fd, "contact_email") || null, phone: s(fd, "contact_phone") || null, is_decision_maker: fd.get("decision_maker") === "on", gets_updates: fd.get("gets_updates") === "on" });
   }
   await log(supabase, null, me.id, `${me.full_name} added client ${name}`);
   revalidatePath("/clients");
@@ -40,7 +42,7 @@ export async function addContactAction(fd: FormData) {
   const client_id = s(fd, "client_id");
   const name = s(fd, "full_name");
   if (!name) back(`/clients/${client_id}`, "err", "Add the contact's name.");
-  const { error } = await supabase.from("contacts").insert({ client_id, full_name: name, role: s(fd, "role") || null, email: s(fd, "email") || null, phone: s(fd, "phone") || null, is_decision_maker: fd.get("decision_maker") === "on", gets_updates: fd.get("gets_updates") === "on" });
+  const { error } = await supabase.from("contacts").insert({ client_id, title: s(fd, "title") || null, full_name: name, role: s(fd, "role") || null, email: s(fd, "email") || null, phone: s(fd, "phone") || null, is_decision_maker: fd.get("decision_maker") === "on", gets_updates: fd.get("gets_updates") === "on" });
   if (error) back(`/clients/${client_id}`, "err", friendly(error.message));
   revalidatePath(`/clients/${client_id}`);
   back(`/clients/${client_id}`, "ok", "Contact added");

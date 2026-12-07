@@ -51,3 +51,6 @@ export const GLOSSARY: { term: string; meaning: string }[] = [
   { term: "Payment clearance", meaning: "Kenny confirms the final balance is paid. Training and handover cannot start before this." },
   { term: "Extension", meaning: "A new final date. It only counts once the client agrees and we save their agreement." },
 ];
+
+/** Honorifics offered for client contacts. */
+export const TITLES = ["Mr", "Mrs", "Ms", "Miss", "Dr", "Prof", "Engr", "Barr", "Chief", "Pastor"];

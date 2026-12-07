@@ -5,7 +5,10 @@ import { supabaseServer } from "@/lib/supabase/server";
 import type { Contact } from "@/lib/types";
 import { addContactAction } from "../../actions";
 import { ProjectCard } from "@/components/project";
-import { Avatar, Btn, Card, Chip, Field, PageHead, TextLink } from "@/components/ui";
+import { Avatar, Btn, Card, Chip, Field, PageHead, Select, TextLink } from "@/components/ui";
+import { DraftForm } from "@/components/draft";
+import { PhoneInput } from "@/components/phone-input";
+import { TITLES } from "@/lib/constants";
 import { Flash } from "@/lib/flash";
 
 export const metadata: Metadata = { title: "Client" };
@@ -38,21 +41,25 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
             {((contacts ?? []) as Contact[]).map((x) => (
               <div key={x.id} className="flex items-start gap-3">
                 <Avatar name={x.full_name} size={38} />
-                <div className="flex flex-1 flex-col gap-1"><span className="text-sm font-bold">{x.full_name}{x.role ? <span className="font-normal text-faint"> · {x.role}</span> : null}</span><span className="text-[13px] text-slate">{[x.email, x.phone].filter(Boolean).join(" · ") || "No contact details"}</span>
+                <div className="flex flex-1 flex-col gap-1"><span className="text-sm font-bold">{x.title ? `${x.title} ` : ""}{x.full_name}{x.role ? <span className="font-normal text-faint"> · {x.role}</span> : null}</span><span className="text-[13px] text-slate">{[x.email, x.phone].filter(Boolean).join(" · ") || "No contact details"}</span>
                   <span className="flex flex-wrap gap-1.5">{x.is_decision_maker && <Chip tone="gray">Decision maker</Chip>}{x.gets_updates && <Chip tone="green" icon="mail">Gets updates</Chip>}</span></div>
               </div>
             ))}
             <details className="group border-t border-line pt-4">
               <summary className="cursor-pointer list-none text-sm font-bold text-forest-700">+ Add a contact</summary>
-              <form action={addContactAction} className="mt-4 flex flex-col gap-3">
+              <DraftForm draftKey={`contact-${id}`} action={addContactAction} className="mt-4 flex flex-col gap-3">
                 <input type="hidden" name="client_id" value={id} />
-                <Field label="Full name" name="full_name" required />
-                <div className="grid gap-3 sm:grid-cols-2"><Field label="Role" name="role" /><Field label="Phone" name="phone" /></div>
+                <div className="grid gap-3 sm:grid-cols-[120px_1fr]">
+                  <Select label="Title" name="title" options={[{ value: "", label: "None" }, ...TITLES.map((t) => ({ value: t, label: t }))]} />
+                  <Field label="Full name" name="full_name" required />
+                </div>
+                <Field label="Role" name="role" />
+                <PhoneInput name="phone" />
                 <Field label="Email" name="email" type="email" />
                 <label className="flex items-center gap-2.5 text-sm"><input type="checkbox" name="decision_maker" className="accent-forest-700" />Makes the decisions</label>
                 <label className="flex items-center gap-2.5 text-sm"><input type="checkbox" name="gets_updates" className="accent-forest-700" />Gets milestone emails</label>
                 <Btn type="submit">Save contact</Btn>
-              </form>
+              </DraftForm>
             </details>
           </Card>
         </div>

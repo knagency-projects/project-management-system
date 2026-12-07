@@ -6,6 +6,8 @@ import { niceDate, todayWAT } from "@/lib/dates";
 import { clearHandoverAction, recordPaymentAction, saveCommercialsAction } from "../../../actions";
 import { Btn, Card, Chip, Field, Note, PageHead, Select, TextLink } from "@/components/ui";
 import { Flash } from "@/lib/flash";
+import { DraftForm } from "@/components/draft";
+import { MoneyInput } from "@/components/money-input";
 
 export const metadata: Metadata = { title: "Money" };
 const naira = (minor: number) => "₦" + (minor / 100).toLocaleString("en-NG", { maximumFractionDigits: 2 });
@@ -47,7 +49,7 @@ export default async function Commercials({ params, searchParams }: { params: Pr
           <Card title="Contract">
             <form action={saveCommercialsAction} className="flex flex-col gap-4">
               <input type="hidden" name="project_id" value={id} />
-              <Field label="Contract value (₦)" name="contract_value" defaultValue={value / 100} />
+              <MoneyInput label="Contract value" name="contract_value" defaultValue={value / 100} />
               <Field label="Payment terms" name="terms" textarea rows={2} defaultValue={c?.terms} />
               <Field label="Maintenance terms" name="maintenance_terms" textarea rows={2} defaultValue={c?.maintenance_terms} />
               <Btn type="submit">Save</Btn>
@@ -61,16 +63,16 @@ export default async function Commercials({ params, searchParams }: { params: Pr
             ))}
           </Card>
           <Card title="Record a payment">
-            <form action={recordPaymentAction} className="flex flex-col gap-4">
+            <DraftForm draftKey={`payment-${id}`} action={recordPaymentAction} className="flex flex-col gap-4">
               <input type="hidden" name="project_id" value={id} />
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Amount (₦)" name="amount" required />
+                <MoneyInput label="Amount received" name="amount" required />
                 <Select label="Type" name="kind" defaultValue="part" options={[{ value: "deposit", label: "Deposit" }, { value: "part", label: "Part payment" }, { value: "final", label: "Final balance" }]} />
                 <Field label="Received on" name="received_on" type="date" required defaultValue={todayWAT()} />
                 <Field label="Reference" name="reference" placeholder="Optional" />
               </div>
               <Btn type="submit" icon="plus">Record payment</Btn>
-            </form>
+            </DraftForm>
           </Card>
         </div>
       </div>

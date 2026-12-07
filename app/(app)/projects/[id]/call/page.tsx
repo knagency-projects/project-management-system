@@ -6,6 +6,7 @@ import { todayWAT } from "@/lib/dates";
 import { bookCallAction } from "../../../actions";
 import { Btn, Card, Field, Note, PageHead, Select, TextLink } from "@/components/ui";
 import { Flash } from "@/lib/flash";
+import { DraftForm } from "@/components/draft";
 
 export const metadata: Metadata = { title: "Book a call" };
 
@@ -22,7 +23,7 @@ export default async function Call({ params, searchParams }: { params: Promise<{
       <Flash err={sp.err} />
       <div className="grid gap-5 lg:grid-cols-[1.3fr_1fr]">
         <Card>
-          <form action={bookCallAction} className="flex flex-col gap-4">
+          <DraftForm draftKey={`call-${id}`} action={bookCallAction} className="flex flex-col gap-4">
             <input type="hidden" name="project_id" value={id} />
             <Select label="What is it for?" name="purpose" options={["Discovery", "Demo", "Final demo", "Training", "Check-in"].map((x) => ({ value: x, label: x }))} />
             <div className="grid gap-4 sm:grid-cols-3">
@@ -33,7 +34,7 @@ export default async function Call({ params, searchParams }: { params: Promise<{
             <Select label="Host" name="host_id" defaultValue={me.id} options={members.filter((m) => m.status === "active").map((m) => ({ value: m.id, label: m.full_name }))} />
             <label className="flex items-center gap-2.5 text-sm"><input type="checkbox" name="invite_owner" className="accent-forest-700" />Kenny joins this call</label>
             <div className="flex gap-2.5"><Btn type="submit" icon="check">Save call</Btn><Btn href={`/projects/${id}`} kind="secondary">Cancel</Btn></div>
-          </form>
+          </DraftForm>
         </Card>
         <div className="flex flex-col gap-3">
           <Note tone="amber">Kenny keeps 07:00 to 12:00 for focus work. Calls with him go after 12:00.</Note>

@@ -5,6 +5,8 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { createProjectAction } from "../../actions";
 import { Btn, Card, Field, Info, Note, PageHead, Select, TextLink } from "@/components/ui";
 import { Flash } from "@/lib/flash";
+import { DraftForm } from "@/components/draft";
+import { MoneyInput } from "@/components/money-input";
 import { DeliverableList } from "@/components/deliverable-list";
 import { todayWAT } from "@/lib/dates";
 
@@ -21,7 +23,7 @@ export default async function NewProject({ searchParams }: { searchParams: Promi
     <>
       <PageHead crumb={<TextLink href="/projects">Projects</TextLink>} title="New project" sub="Open a project once the deposit is confirmed. The delivery clock starts from the deposit date." />
       <Flash err={sp.err} />
-      <form action={createProjectAction} className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
+      <DraftForm draftKey="new-project" action={createProjectAction} className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
         <div className="flex flex-col gap-5">
           <Card title="1. Client and project">
             <div className="grid gap-4 sm:grid-cols-2">
@@ -61,13 +63,13 @@ export default async function NewProject({ searchParams }: { searchParams: Promi
             <label className="flex items-center gap-2.5 text-sm"><input type="checkbox" name="agreed" className="accent-forest-700" />The client has agreed these dates in writing</label>
           </Card>
           <Card title={<span className="inline-flex items-center gap-2">4. Money <Info text="Only you can see this. The team never sees prices or payments." /></span>}>
-            <Field label="Contract value (₦)" name="contract_value" placeholder="0" />
-            <Field label="Deposit received (₦)" name="deposit_amount" placeholder="0" />
+            <MoneyInput label="Contract value" name="contract_value" />
+            <MoneyInput label="Deposit received" name="deposit_amount" />
             <Note tone="gray" icon="lock">Only you can see these numbers.</Note>
           </Card>
           <Btn type="submit" icon="check" className="h-12">Open project and start the clock</Btn>
         </div>
-      </form>
+      </DraftForm>
     </>
   );
 }

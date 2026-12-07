@@ -1,6 +1,8 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { useDraftValue } from "./draft";
 import { Icon } from "./ui";
 import { EASE } from "./motion";
 
@@ -11,16 +13,23 @@ export function DeliverableList({ name = "deliverable" }: { name?: string }) {
   const next = useRef(2);
   const [rows, setRows] = useState<Row[]>([{ id: 1, value: "" }]);
   const refs = useRef<Map<number, HTMLInputElement>>(new Map());
+  const { saved, version } = useDraftValue(name);
+  useEffect(() => {
+    if (!version) return;
+    const vals = saved?.length ? saved : [""];
+    setRows(vals.map((value) => ({ id: next.current++, value })));
+  }, [version]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const add = () => {
     const id = next.current++;
-    setRows((r) => [...r, { id, value: "" }]);
-    setTimeout(() => refs.current.get(id)?.focus(), 30);
+    // Render the new row right away so the very next keystroke lands in it.
+    flushSync(() => setRows((r) => [...r, { id, value: "" }]));
+    refs.current.get(id)?.focus();
   };
   const remove = (id: number) => setRows((r) => (r.length === 1 ? [{ id: r[0].id, value: "" }] : r.filter((x) => x.id !== id)));
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3" data-draft-controlled>
       <span className="text-[13px] font-bold">Deliverables</span>
       <ul className="flex flex-col gap-2.5">
         <AnimatePresence initial={false}>
