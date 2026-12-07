@@ -9,6 +9,7 @@ import { SPRING, EASE } from "./motion";
 
 export type NavItem = { href: string; label: string; icon: string; short: string; badge?: string; badgeTone?: "amber" | "green" };
 const GENERAL = [
+  { href: "/profile", label: "My profile", icon: "users" },
   { href: "/help", label: "Help and glossary", icon: "help" },
   { href: "/settings", label: "Settings", icon: "cog" },
 ];
@@ -100,7 +101,7 @@ export function Rail({ items }: { items: NavItem[] }) {
   );
 }
 
-export function Topbar({ name, role }: { name: string; role: string }) {
+export function Topbar({ name, role, avatar }: { name: string; role: string; avatar?: string | null }) {
   return (
     <header className="hidden items-center gap-3 rounded-[20px] bg-white px-4 py-3 md:flex">
       <form action="/projects" className="flex h-11 max-w-[460px] flex-1 items-center gap-2.5 rounded-full border border-line bg-field px-3.5 text-faint">
@@ -109,8 +110,8 @@ export function Topbar({ name, role }: { name: string; role: string }) {
       </form>
       <div className="ml-auto flex items-center gap-2.5">
         <Link href="/" aria-label="Notifications" className="relative inline-flex h-11 w-11 items-center justify-center rounded-full border border-line text-slate"><Icon name="bell" size={19} /></Link>
-        <Link href="/settings" className="flex items-center gap-2.5 pl-1.5">
-          <Avatar name={name} size={40} />
+        <Link href="/profile" aria-label="My profile" className="flex items-center gap-2.5 rounded-full py-1 pl-1.5 pr-3 transition hover:bg-field">
+          <Avatar name={name} src={avatar} size={40} />
           <span className="hidden flex-col lg:flex"><span className="text-sm font-semibold">{name}</span><span className="text-xs text-faint">{role}</span></span>
         </Link>
       </div>
@@ -118,7 +119,7 @@ export function Topbar({ name, role }: { name: string; role: string }) {
   );
 }
 
-export function MobileNav({ items, name, role }: { items: NavItem[]; name: string; role: string }) {
+export function MobileNav({ items, name, role, avatar }: { items: NavItem[]; name: string; role: string; avatar?: string | null }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const tabs = items.slice(0, 4);
@@ -149,7 +150,7 @@ export function MobileNav({ items, name, role }: { items: NavItem[]; name: strin
           <motion.aside className="absolute inset-y-0 left-0 flex w-[310px] flex-col gap-5 overflow-y-auto rounded-r-[28px] bg-white px-3.5 pb-6 pt-4" initial={{ x: "-100%" }} animate={{ x: 0 }} exit={{ x: "-100%" }} transition={{ duration: 0.35, ease: EASE }}>
             <div className="flex items-center gap-2.5 px-1.5"><Logo /><span className="text-lg font-extrabold">KN Agency</span>
               <button aria-label="Close menu" onClick={() => setOpen(false)} className="ml-auto inline-flex h-11 w-11 items-center justify-center rounded-full bg-field"><Icon name="x" size={18} stroke={2} /></button></div>
-            <div className="flex items-center gap-3 rounded-[20px] bg-field p-3.5"><Avatar name={name} size={44} /><div className="flex flex-col"><span className="text-[15px] font-extrabold">{name}</span><span className="text-xs text-faint">{role}</span></div></div>
+            <Link href="/profile" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-[20px] bg-field p-3.5"><Avatar name={name} src={avatar} size={44} /><div className="flex flex-1 flex-col"><span className="text-[15px] font-extrabold">{name}</span><span className="text-xs text-faint">{role}</span></div><span className="text-xs font-bold text-forest-700">Edit</span></Link>
             <nav className="flex flex-col gap-0.5">
               {items.map((it) => {
                 const on = isActive(path, it.href);

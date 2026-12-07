@@ -79,7 +79,7 @@ export default async function Projects({ searchParams }: { searchParams: Promise
                 <span className="text-sm text-slate">{STAGES[p.stage - 1]}</span>
                 <span>{r ? <Chip tone={r.tone}>{r.label}</Chip> : <Chip tone="green">On track</Chip>}</span>
                 <span className="text-sm text-slate">{p.final_date ? `${niceDate(p.final_date)}${p.final_date_agreed ? "" : " (estimate)"}` : "Not set"}</span>
-                <span className="hidden lg:block">{lead ? <Avatar name={lead.full_name} size={30} /> : null}</span>
+                <span className="hidden lg:block">{lead ? <Avatar name={lead.full_name} src={lead.avatar_url} size={30} /> : null}</span>
               </Link>
             );
           })}

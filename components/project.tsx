@@ -21,7 +21,7 @@ export function ProjectCard({ p, members, href }: { p: ProjectRow; members: Memb
     <Link href={href ?? `/projects/${p.id}`} className="flex flex-col gap-4 rounded-[20px] bg-white p-5 shadow-[0_1px_2px_rgba(17,24,39,0.04)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_12px_30px_rgba(17,24,39,0.10)]">
       <div className="flex flex-wrap items-center justify-between gap-2">
         {r ? <Chip tone={r.tone}>{r.label}</Chip> : <Chip tone={h.tone}>{h.label}</Chip>}
-        {lead ? <Avatar name={lead.full_name} size={28} /> : <span className="text-xs font-bold text-[#9A4A00]">No lead</span>}
+        {lead ? <Avatar name={lead.full_name} src={lead.avatar_url} size={28} /> : <span className="text-xs font-bold text-[#9A4A00]">No lead</span>}
       </div>
       <div className="flex flex-col gap-1">
         <span className="text-base font-bold leading-snug">{p.name}</span>
@@ -70,7 +70,7 @@ export function AttentionList({ projects, members, limit }: { projects: ProjectR
             </div>
             <div className="hidden flex-col items-start gap-1.5 lg:flex"><Chip tone={r[0].tone}>{r[0].label}</Chip><span className="text-[13px] text-slate">{r[0].detail}</span></div>
             <div className="flex items-center gap-2 text-sm font-semibold"><span className="text-forest-700"><Icon name="flag" size={15} stroke={2} /></span>{p.next_action ?? "Set a next step"}</div>
-            <span className="hidden lg:block">{lead ? <Avatar name={lead.full_name} size={32} /> : null}</span>
+            <span className="hidden lg:block">{lead ? <Avatar name={lead.full_name} src={lead.avatar_url} size={32} /> : null}</span>
           </Link>
         );
       })}

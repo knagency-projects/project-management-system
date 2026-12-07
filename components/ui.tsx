@@ -72,7 +72,11 @@ const AV_COLORS = [["#FDE7D6", "#8A3B0B"], ["#DCE8FF", "#1D3F91"], ["#F6DCEB", "
 export function initials(name: string) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
 }
-export function Avatar({ name, size = 32 }: { name: string; size?: number }) {
+export function Avatar({ name, size = 32, src }: { name: string; size?: number; src?: string | null }) {
+  if (src) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={src} alt={name} title={name} width={size} height={size} className="shrink-0 rounded-full object-cover" style={{ width: size, height: size }} />;
+  }
   const h = [...name].reduce((a, c) => a + c.charCodeAt(0), 0) % AV_COLORS.length;
   const [bg, fg] = AV_COLORS[h];
   return (

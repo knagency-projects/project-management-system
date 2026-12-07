@@ -13,5 +13,6 @@ export async function createPassword(_: PwState, fd: FormData): Promise<PwState>
   const { error } = await supabase.auth.updateUser({ password: pw });
   if (error) return { error: /same|different/i.test(error.message) ? "That's your current password. Choose a new one, or skip." : "We couldn't save your password. Try again." };
   await supabase.rpc("mark_password_set");
+  // First-timers go on to set up their profile; the layout sends them to /welcome until it's done.
   redirect("/?ok=" + encodeURIComponent("Password created. Use your email and password to log in from now on."));
 }

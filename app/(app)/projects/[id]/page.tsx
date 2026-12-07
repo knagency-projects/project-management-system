@@ -198,8 +198,8 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
           )}
 
           <Card title="People">
-            <div className="flex items-center gap-3">{lead ? <Avatar name={lead.full_name} size={40} /> : <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#FFF4E0] text-[#9A4A00]"><Icon name="alert" size={18} /></span>}<div className="flex flex-col"><span className="text-sm font-bold">{lead?.full_name ?? "No lead yet"}</span><span className="text-xs text-faint">Project lead</span></div></div>
-            {team.filter((m) => m.id !== lead?.id).map((m) => <div key={m.id} className="flex items-center gap-3"><Avatar name={m.full_name} size={32} /><span className="text-sm">{m.full_name}</span></div>)}
+            <div className="flex items-center gap-3">{lead ? <Avatar name={lead.full_name} src={lead.avatar_url} size={40} /> : <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#FFF4E0] text-[#9A4A00]"><Icon name="alert" size={18} /></span>}<div className="flex flex-col"><span className="text-sm font-bold">{lead?.full_name ?? "No lead yet"}</span><span className="text-xs text-faint">Project lead</span></div></div>
+            {team.filter((m) => m.id !== lead?.id).map((m) => <div key={m.id} className="flex items-center gap-3"><Avatar name={m.full_name} src={m.avatar_url} size={32} /><span className="text-sm">{m.full_name}</span></div>)}
           </Card>
 
           <Card title="Upcoming calls">

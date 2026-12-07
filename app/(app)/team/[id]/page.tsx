@@ -24,7 +24,7 @@ export default async function Profile({ params, searchParams }: { params: Promis
       <div className="grid gap-5 lg:grid-cols-[1fr_2fr]">
         <Card>
           <div className="flex flex-col items-center gap-3 py-2 text-center">
-            <Avatar name={m.full_name} size={88} />
+            <Avatar name={m.full_name} src={m.avatar_url} size={88} />
             <span className="text-xl font-extrabold">{m.full_name}</span>
             <span className="text-sm text-slate">{m.title ?? (m.role === "owner" ? "Founder" : "Team member")}</span>
             <div className="flex gap-1.5">{m.role === "owner" ? <Chip tone="green">Owner</Chip> : <Chip tone="gray">Team</Chip>}<Chip tone={m.status === "active" ? "green" : m.status === "invited" ? "blue" : "gray"}>{m.status === "invited" ? "Invite sent" : m.status === "active" ? "Active" : "Deactivated"}</Chip></div>
@@ -33,6 +33,7 @@ export default async function Profile({ params, searchParams }: { params: Promis
             <div className="flex justify-between gap-2"><dt className="text-slate">Email</dt><dd className="truncate font-semibold">{m.email}</dd></div>
             <div className="flex justify-between gap-2"><dt className="text-slate">Joined</dt><dd className="font-semibold">{niceDate(watDate(m.created_at))}</dd></div>
           </dl>
+          {m.id === me.id && <Btn href="/profile" kind="soft" icon="cog" className="w-full">Edit my profile</Btn>}
           {me.role === "owner" && m.role === "team" && (
             <form action={setMemberStatusAction}>
               <input type="hidden" name="member_id" value={m.id} />
