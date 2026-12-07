@@ -2,6 +2,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { ALERT_ICON, timeAgo, type Alert } from "@/lib/alerts";
 import { TONES } from "@/lib/constants";
@@ -36,6 +37,14 @@ export function AlertBell({ memberId, initial, unread: initialUnread, variant = 
   const [toasts, setToasts] = useState<Alert[]>([]);
   const root = useRef<HTMLDivElement>(null);
   const [, tick] = useState(0);
+  const mobile = variant === "mobile";
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    if (!(open && mobile)) return;
+    const prev = document.body.style.overflow; document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = prev; };
+  }, [open, mobile]);
+  useEffect(() => setMounted(true), []);
 
   // Keep "5m ago" labels fresh.
   useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 60000); return () => clearInterval(t); }, []);
@@ -61,7 +70,7 @@ export function AlertBell({ memberId, initial, unread: initialUnread, variant = 
 
   useEffect(() => {
     if (!open) return;
-    const away = (e: MouseEvent) => { if (!root.current?.contains(e.target as Node)) setOpen(false); };
+    const away = (e: MouseEvent) => { if (!mobile && !root.current?.contains(e.target as Node)) setOpen(false); };
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
     document.addEventListener("mousedown", away); document.addEventListener("keydown", esc);
     return () => { document.removeEventListener("mousedown", away); document.removeEventListener("keydown", esc); };
@@ -85,7 +94,6 @@ export function AlertBell({ memberId, initial, unread: initialUnread, variant = 
     router.refresh();
   };
 
-  const mobile = variant === "mobile";
   return (
     <div ref={root} className="relative h-fit self-center">
       <button type="button" onClick={() => setOpen(!open)} aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"} aria-expanded={open}
@@ -102,23 +110,61 @@ export function AlertBell({ memberId, initial, unread: initialUnread, variant = 
       </button>
 
       <AnimatePresence>
-        {open && (
+        {open && !mobile && (
           <motion.div initial={{ opacity: 0, y: -8, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6, scale: 0.98 }} transition={{ duration: 0.2, ease: EASE }}
             style={{ transformOrigin: "top right" }}
-            className={`absolute top-[calc(100%+10px)] z-50 flex max-h-[min(560px,calc(100vh-120px))] flex-col overflow-hidden rounded-[22px] border border-line bg-white shadow-[0_24px_60px_rgba(17,24,39,0.18)] ${mobile ? "-right-14 w-[calc(100vw-24px)] max-w-[380px]" : "right-0 w-[400px]"}`}>
-            <div className="flex items-center justify-between border-b border-line px-4 py-3.5">
-              <span className="text-base font-extrabold">Notifications</span>
-              {unread > 0 && <button type="button" onClick={markAll} className="rounded-full px-2.5 py-1 text-[13px] font-bold text-forest-700 hover:bg-forest-50">Mark all as read</button>}
+            className="absolute right-0 top-[calc(100%+10px)] z-50 flex max-h-[min(560px,calc(100vh-120px))] w-[400px] max-w-[calc(100vw-32px)] flex-col overflow-hidden rounded-[22px] border border-line bg-white shadow-[0_24px_60px_rgba(17,24,39,0.18)]">
+            <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3.5">
+              <span className="text-base font-extrabold">Notifications{unread ? <span className="ml-2 rounded-full bg-[#FDECEC] px-2 py-0.5 text-xs font-bold text-[#B42318]">{unread} new</span> : null}</span>
+              <span className="flex items-center gap-1">
+                {unread > 0 && <button type="button" onClick={markAll} className="rounded-full px-2.5 py-1 text-[13px] font-bold text-forest-700 hover:bg-forest-50">Mark all read</button>}
+                {mobile && <button type="button" onClick={() => setOpen(false)} aria-label="Close notifications" className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-field text-slate"><Icon name="x" size={15} stroke={2.2} /></button>}
+              </span>
             </div>
-            <div className="no-scrollbar flex-1 overflow-y-auto p-1.5">
+            <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain p-1.5">
               {alerts.length === 0 ? (
                 <div className="flex flex-col items-center gap-2 px-6 py-12 text-center"><span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-forest-50 text-forest-700"><Icon name="bell" size={22} /></span><span className="text-sm font-bold">You&apos;re all caught up</span><span className="text-[13px] text-faint">New assignments, stage moves and deadlines show up here.</span></div>
-              ) : alerts.slice(0, 12).map((a) => <AlertRow key={a.id} a={a} onOpen={openAlert} compact />)}
+              ) : alerts.slice(0, mobile ? 20 : 12).map((a) => <AlertRow key={a.id} a={a} onOpen={openAlert} compact />)}
             </div>
-            <button type="button" onClick={() => { setOpen(false); router.push("/notifications"); }} className="border-t border-line px-4 py-3 text-center text-[13px] font-bold text-forest-700 hover:bg-field">See all notifications</button>
+            <button type="button" onClick={() => { setOpen(false); router.push("/notifications"); }} className="border-t border-line px-4 py-3.5 text-center text-[13px] font-bold text-forest-700 hover:bg-field">See all notifications</button>
           </motion.div>
         )}
       </AnimatePresence>
+
+
+      {mounted && createPortal(
+        <AnimatePresence>
+          {open && mobile && (
+            <motion.div key="sheet" className="fixed inset-0 z-[95] md:hidden" role="dialog" aria-modal="true" aria-label="Notifications">
+              <motion.button type="button" aria-label="Close notifications" onClick={() => setOpen(false)}
+                className="absolute inset-0 bg-[rgba(14,26,20,0.35)] backdrop-blur-[6px]"
+                initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} />
+              <motion.div
+                className="absolute inset-x-0 bottom-0 flex max-h-[82dvh] flex-col overflow-hidden rounded-t-[28px] bg-white shadow-[0_-20px_60px_rgba(17,24,39,0.22)]"
+                style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+                initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }} transition={{ duration: 0.35, ease: EASE }}
+                drag="y" dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.6 }}
+                onDragEnd={(_, info) => { if (info.offset.y > 90 || info.velocity.y > 500) setOpen(false); }}>
+                <div className="flex justify-center pb-1 pt-2.5" aria-hidden="true"><span className="h-1.5 w-11 rounded-full bg-[#D9DEDA]" /></div>
+                <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3.5">
+              <span className="text-base font-extrabold">Notifications{unread ? <span className="ml-2 rounded-full bg-[#FDECEC] px-2 py-0.5 text-xs font-bold text-[#B42318]">{unread} new</span> : null}</span>
+              <span className="flex items-center gap-1">
+                {unread > 0 && <button type="button" onClick={markAll} className="rounded-full px-2.5 py-1 text-[13px] font-bold text-forest-700 hover:bg-forest-50">Mark all read</button>}
+                {mobile && <button type="button" onClick={() => setOpen(false)} aria-label="Close notifications" className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-field text-slate"><Icon name="x" size={15} stroke={2.2} /></button>}
+              </span>
+            </div>
+                <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain p-1.5">
+              {alerts.length === 0 ? (
+                <div className="flex flex-col items-center gap-2 px-6 py-12 text-center"><span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-forest-50 text-forest-700"><Icon name="bell" size={22} /></span><span className="text-sm font-bold">You&apos;re all caught up</span><span className="text-[13px] text-faint">New assignments, stage moves and deadlines show up here.</span></div>
+              ) : alerts.slice(0, mobile ? 20 : 12).map((a) => <AlertRow key={a.id} a={a} onOpen={openAlert} compact />)}
+            </div>
+            <button type="button" onClick={() => { setOpen(false); router.push("/notifications"); }} className="border-t border-line px-4 py-3.5 text-center text-[13px] font-bold text-forest-700 hover:bg-field">See all notifications</button>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>,
+        document.body,
+      )}
 
       {/* Pop-up toasts for alerts that arrive while you're working */}
       <div className="pointer-events-none fixed bottom-24 right-3 z-[90] flex w-[calc(100vw-24px)] max-w-[360px] flex-col gap-2.5 md:bottom-6 md:right-6" aria-live="polite">
