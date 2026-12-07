@@ -11,13 +11,15 @@ export type Option = { value: string; label: string; icon?: ReactNode; meta?: st
  * Opens with a soft fade and scale, supports search, arrow keys, Enter, Escape and type-to-jump.
  * Controlled: the parent owns `value`; put a hidden input next to it to submit with a form.
  */
-export function PrettySelect({ value, onChange, options, label, searchable, creatable, align = "left", searchPlaceholder = "Search country or code", renderValue, className = "", menuClassName = "", placeholder = "Choose" }: {
+export function PrettySelect({ value, onChange, options, label, searchable, creatable, align = "left", searchPlaceholder = "Search country or code", renderValue, className = "", menuClassName = "", placeholder = "Choose", metaBelow = false }: {
   value: string; onChange: (v: string) => void; options: Option[]; label: string; searchable?: boolean;
   /** Offer "Add …" when the search finds no exact match, so people can type their own value. */
   creatable?: boolean; searchPlaceholder?: string;
   /** Open the menu lined up with the right edge (for controls near the right of the screen). */
   align?: "left" | "right";
   renderValue?: (o: Option | undefined) => ReactNode; className?: string; menuClassName?: string; placeholder?: string;
+  /** Show each option's meta as a second line under its label (for longer notes). */
+  metaBelow?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -108,17 +110,19 @@ export function PrettySelect({ value, onChange, options, label, searchable, crea
             )}
             <ul ref={list} id={`${id}-list`} role="listbox" aria-label={label} tabIndex={-1} onKeyDown={onKey}
               aria-activedescendant={shown[active] ? `${id}-${active}` : undefined}
-              className="no-scrollbar max-h-[264px] overflow-y-auto outline-none">
+              className={`no-scrollbar ${metaBelow ? "max-h-[340px]" : "max-h-[264px]"} overflow-y-auto outline-none`}>
               {shown.length === 0 && <li className="px-3 py-6 text-center text-sm text-faint">No match for “{query}”</li>}
               {shown.map((o, i) => {
                 const isSel = o.value === value;
                 return (
                   <li key={o.value || "none"} id={`${id}-${i}`} data-i={i} role="option" aria-selected={isSel}
                     onMouseEnter={() => setActive(i)} onMouseDown={(e) => e.preventDefault()} onClick={() => choose(o)}
-                    className={`relative flex h-11 cursor-pointer items-center gap-3 rounded-[12px] px-3 text-sm transition-colors ${i === active ? "bg-field" : ""} ${isSel ? "font-bold text-forest-700" : o.keywords === "__new__" ? "font-semibold text-forest-700" : "text-ink"}`}>
+                    className={`relative flex ${metaBelow && o.meta ? "min-h-[54px] py-2" : "h-11"} cursor-pointer items-center gap-3 rounded-[12px] px-3 text-sm transition-colors ${i === active ? "bg-field" : ""} ${isSel ? "font-bold text-forest-700" : o.keywords === "__new__" ? "font-semibold text-forest-700" : "text-ink"}`}>
                     {o.icon}
-                    <span className="min-w-0 flex-1 truncate">{o.label}</span>
-                    {o.meta && <span className={`tabular-nums text-[13px] ${isSel ? "text-forest-700" : "text-faint"}`}>{o.meta}</span>}
+                    {metaBelow && o.meta ? (
+                      <span className="flex min-w-0 flex-1 flex-col leading-tight"><span className="truncate">{o.label}</span><span className={`mt-1 truncate text-[12.5px] font-medium ${isSel ? "text-forest-700/80" : "text-faint"}`}>{o.meta}</span></span>
+                    ) : <span className="min-w-0 flex-1 truncate">{o.label}</span>}
+                    {o.meta && !metaBelow && <span className={`tabular-nums text-[13px] ${isSel ? "text-forest-700" : "text-faint"}`}>{o.meta}</span>}
                     <span className={`w-4 shrink-0 text-forest-700 transition-opacity ${isSel ? "opacity-100" : "opacity-0"}`}><Icon name="check" size={16} stroke={2.6} /></span>
                   </li>
                 );

@@ -1,4 +1,5 @@
 "use client";
+import { ModelSelect } from "./model-select";
 import { AnimatePresence, motion } from "motion/react";
 import { useActionState, useState, useTransition } from "react";
 import type { IntegrationDef } from "@/lib/integrations";
@@ -131,6 +132,8 @@ export function IntegrationCard({ def, saved, status, extra }: { def: Integratio
         <div className="grid gap-4 sm:grid-cols-2">
           {def.fields.map((f) => f.secret ? (
             <div key={f.key} className="sm:col-span-2"><SecretField provider={def.provider} def={f} saved={byKey[f.key]} /></div>
+          ) : f.picker === "openai_model" ? (
+            <ModelSelect key={f.key} name={f.key} label={f.label} saved={byKey[f.key]?.value ?? null} hasKey={Boolean(byKey.api_key)} />
           ) : (
             <label key={f.key} className="flex flex-col gap-2">
               <span className="text-[13px] font-bold">{f.label}</span>
