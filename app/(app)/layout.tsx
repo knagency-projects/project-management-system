@@ -2,6 +2,7 @@ import { requireMe, listProjects } from "@/lib/data";
 import { Sidebar, Rail, Topbar, MobileNav, type NavItem } from "@/components/nav";
 import { supabaseServer } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
+import type { Alert } from "@/lib/alerts";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const me = await requireMe();
@@ -16,6 +17,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     const { count } = await supabase.from("integrations").select("provider", { count: "exact", head: true }).in("provider", ["zoom", "fathom"]).in("status", ["needs_setup", "error"]);
     setupIssues = count ?? 0;
   }
+  const supa = await supabaseServer();
+  const [{ data: alerts }, { count: unread }] = await Promise.all([
+    supa.from("alerts").select("id,kind,tone,title,body,link,created_at,read_at").order("created_at", { ascending: false }).limit(20),
+    supa.from("alerts").select("id", { count: "exact", head: true }).is("read_at", null),
+  ]);
+  const bell = { memberId: me.id, alerts: (alerts ?? []) as Alert[], unread: unread ?? 0 };
   const active = projects.filter((p) => p.lifecycle === "active").length;
   const items: NavItem[] = owner
     ? [
@@ -37,9 +44,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <Sidebar items={items} />
       <Rail items={items} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <MobileNav items={items} name={me.full_name} role={role} avatar={me.avatar_url} />
+        <MobileNav items={items} name={me.full_name} role={role} avatar={me.avatar_url} bell={bell} />
         <div className="flex flex-col gap-4 p-3 md:p-3 xl:p-4">
-          <Topbar name={me.full_name} role={role} avatar={me.avatar_url} />
+          <Topbar name={me.full_name} role={role} avatar={me.avatar_url} bell={bell} />
           <main className="mx-auto flex w-full max-w-[1240px] flex-col gap-6 px-1 pb-28 pt-1 md:px-2 md:pb-10">{children}</main>
         </div>
       </div>

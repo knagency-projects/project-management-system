@@ -4,11 +4,14 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Avatar, Icon, Logo } from "./ui";
 import { NavIcon } from "./pending";
+import { AlertBell } from "./alert-bell";
+import type { Alert } from "@/lib/alerts";
 import { AnimatePresence, motion } from "motion/react";
 import { SPRING, EASE } from "./motion";
 
 export type NavItem = { href: string; label: string; icon: string; short: string; badge?: string; badgeTone?: "amber" | "green" };
 const GENERAL = [
+  { href: "/notifications", label: "Notifications", icon: "bell" },
   { href: "/profile", label: "My profile", icon: "users" },
   { href: "/help", label: "Help and glossary", icon: "help" },
   { href: "/settings", label: "Settings", icon: "cog" },
@@ -101,7 +104,9 @@ export function Rail({ items }: { items: NavItem[] }) {
   );
 }
 
-export function Topbar({ name, role, avatar }: { name: string; role: string; avatar?: string | null }) {
+export type BellData = { memberId: string; alerts: Alert[]; unread: number };
+
+export function Topbar({ name, role, avatar, bell }: { name: string; role: string; avatar?: string | null; bell: BellData }) {
   return (
     <header className="hidden items-center gap-3 rounded-[20px] bg-white px-4 py-3 md:flex">
       <form action="/projects" className="flex h-11 max-w-[460px] flex-1 items-center gap-2.5 rounded-full border border-line bg-field px-3.5 text-faint">
@@ -109,7 +114,7 @@ export function Topbar({ name, role, avatar }: { name: string; role: string; ava
         <input name="q" type="search" aria-label="Search projects" placeholder="Search projects or clients" className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none" />
       </form>
       <div className="ml-auto flex items-center gap-2.5">
-        <Link href="/" aria-label="Notifications" className="relative inline-flex h-11 w-11 items-center justify-center rounded-full border border-line text-slate"><Icon name="bell" size={19} /></Link>
+        <AlertBell memberId={bell.memberId} initial={bell.alerts} unread={bell.unread} />
         <Link href="/profile" aria-label="My profile" className="flex items-center gap-2.5 rounded-full py-1 pl-1.5 pr-3 transition hover:bg-field">
           <Avatar name={name} src={avatar} size={40} />
           <span className="hidden flex-col lg:flex"><span className="text-sm font-semibold">{name}</span><span className="text-xs text-faint">{role}</span></span>
@@ -119,7 +124,7 @@ export function Topbar({ name, role, avatar }: { name: string; role: string; ava
   );
 }
 
-export function MobileNav({ items, name, role, avatar }: { items: NavItem[]; name: string; role: string; avatar?: string | null }) {
+export function MobileNav({ items, name, role, avatar, bell }: { items: NavItem[]; name: string; role: string; avatar?: string | null; bell: BellData }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const tabs = items.slice(0, 4);
@@ -128,7 +133,7 @@ export function MobileNav({ items, name, role, avatar }: { items: NavItem[]; nam
       <header className="flex items-center gap-2.5 px-4 pb-1.5 pt-3.5 md:hidden">
         <button type="button" aria-label="Open menu" onClick={() => setOpen(true)} className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white"><Icon name="menu" size={22} stroke={2} /></button>
         <Logo size={30} /><span className="text-[17px] font-extrabold">KN Agency</span>
-        <Link href="/projects" aria-label="Search" className="ml-auto inline-flex h-11 w-11 items-center justify-center rounded-full bg-white text-slate"><Icon name="search" size={19} /></Link>
+        <div className="ml-auto flex items-center gap-2"><Link href="/projects" aria-label="Search" className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white text-slate"><Icon name="search" size={19} /></Link><AlertBell memberId={bell.memberId} initial={bell.alerts} unread={bell.unread} variant="mobile" /></div>
       </header>
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 flex h-[84px] border-t border-line bg-white pb-3.5 md:hidden">
         {tabs.map((it) => {
