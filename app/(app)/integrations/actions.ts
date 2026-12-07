@@ -77,3 +77,26 @@ export async function retryEmail(id: string): Promise<IntState> {
   revalidatePath("/integrations");
   return error ? { error: clean(error.message) } : { ok: "Queued again." };
 }
+
+export async function startChatGPT(): Promise<IntState & { url?: string }> {
+  const me = await requireMe();
+  if (me.role !== "owner") return { error: "Only Kenny can connect ChatGPT." };
+  const supabase = await supabaseServer();
+  const { data, error } = await supabase.functions.invoke("chatgpt-oauth", { body: { op: "start" } });
+  if (error) {
+    let msg = "Couldn't start the ChatGPT sign-in. Try again.";
+    try { const j = await (error as { context?: Response }).context?.json(); if (j?.error) msg = j.error; } catch { /* default */ }
+    return { error: msg };
+  }
+  return data?.url ? { url: data.url } : { error: data?.error ?? "Couldn't start the ChatGPT sign-in." };
+}
+
+export async function disconnectChatGPT(): Promise<IntState> {
+  const me = await requireMe();
+  if (me.role !== "owner") return { error: "Only Kenny can disconnect ChatGPT." };
+  const supabase = await supabaseServer();
+  const { error } = await supabase.functions.invoke("chatgpt-oauth", { body: { op: "disconnect" } });
+  revalidatePath("/integrations");
+  revalidatePath("/", "layout");
+  return error ? { error: "Couldn't disconnect. Try again." } : { ok: "Disconnected. The agent can't think until you connect again." };
+}

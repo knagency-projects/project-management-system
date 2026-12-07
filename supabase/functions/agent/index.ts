@@ -360,27 +360,74 @@ ${lines || "- Nothing yet."}`;
 }
 
 const DEFAULT_MODEL = "gpt-6.2-sol";
-type Turn = { id: string; text: string; calls: { call_id: string; name: string; arguments: string }[] };
+type Turn = { text: string; items: any[]; calls: { call_id: string; name: string; arguments: string }[] };
 
-// OpenAI Responses API. The newest models only call tools through it.
+// ---- Sign in with ChatGPT: the agent thinks on Kenny's ChatGPT plan, no API key.
+async function chatgptToken(): Promise<string> {
+  const c = await cfg("openai");
+  if (!c.access_token) throw new Error("ChatGPT isn't connected. On the Integrations page, press Connect with ChatGPT.");
+  if (!c.expires_at || Date.parse(c.expires_at) - Date.now() > 120_000 || !c.refresh_token) return c.access_token;
+  const headers: Record<string, string> = { "Content-Type": "application/x-www-form-urlencoded" };
+  if (c.client_secret) headers.Authorization = "Basic " + btoa(`${encodeURIComponent(c.client_id)}:${encodeURIComponent(c.client_secret)}`);
+  const r = await fetch("https://auth.openai.com/api/accounts/oauth/token", {
+    method: "POST", headers,
+    body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: c.refresh_token, client_id: c.client_id, resource: "https://api.openai.com/v1" }),
+  });
+  if (!r.ok) {
+    await setStatus("openai", "error", "The ChatGPT sign-in has expired. Press Connect with ChatGPT again.");
+    throw new Error("The ChatGPT sign-in has expired. Kenny needs to press Connect with ChatGPT again on the Integrations page.");
+  }
+  const t = await r.json();
+  const keep = (field: string, value: string, secret: boolean) => admin.rpc("service_save_integration_field", { p_provider: "openai", p_field: field, p_value: value, p_secret: secret });
+  await keep("access_token", t.access_token, true);
+  if (t.refresh_token) await keep("refresh_token", t.refresh_token, true);
+  await keep("expires_at", new Date(Date.now() + (Number(t.expires_in) || 3600) * 1000).toISOString(), false);
+  return t.access_token as string;
+}
+
+// Plan usage rules: stream on, store off, no previous_response_id (we resend the history), tools grouped in a namespace.
 async function openai(body: Record<string, unknown>): Promise<Turn> {
   const c = await cfg("openai");
-  if (!c.api_key) throw new Error("The agent's brain isn't connected. Add the OpenAI API key on the Integrations page.");
+  const token = await chatgptToken();
   const r = await fetch("https://api.openai.com/v1/responses", {
-    method: "POST", headers: { Authorization: `Bearer ${c.api_key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model: c.model || DEFAULT_MODEL, tools: TOOLS, max_output_tokens: 4000, ...body }),
+    method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", Accept: "text/event-stream" },
+    body: JSON.stringify({
+      model: c.model || DEFAULT_MODEL, store: false, stream: true, include: ["reasoning.encrypted_content"],
+      tools: [{ type: "namespace", name: "kn", description: "KN Agency workspace and connected apps", tools: TOOLS }],
+      ...body,
+    }),
   });
   if (!r.ok) {
     const t = await r.text();
     let code = "", msg = "";
     try { const j = JSON.parse(t); code = j?.error?.code ?? ""; msg = j?.error?.message ?? ""; } catch { /* plain text */ }
-    throw new Error(r.status === 401 ? "OpenAI refused the API key." : code === "insufficient_quota" ? "The OpenAI account is out of credit." : r.status === 404 || code === "model_not_found" ? `OpenAI doesn't recognise the model "${c.model || DEFAULT_MODEL}".` : r.status === 429 ? "OpenAI is busy. Try again in a moment." : `OpenAI error ${r.status}: ${short(msg || t, 160)}`);
+    throw new Error(r.status === 401 || r.status === 403 ? "ChatGPT refused the sign-in. Kenny needs to press Connect with ChatGPT again." : r.status === 429 || code === "insufficient_quota" ? "The ChatGPT plan has hit its usage limit for now. Try again later." : r.status === 404 || code === "model_not_found" ? `The ChatGPT plan can't use the model "${c.model || DEFAULT_MODEL}". Pick another on the Integrations page.` : `ChatGPT error ${r.status}: ${short(msg || t, 160)}`);
   }
-  const j = await r.json();
-  const out: any[] = j.output ?? [];
+  // Read the event stream until the final response arrives.
+  const reader = r.body!.getReader();
+  const dec = new TextDecoder();
+  let buf = "", done: any = null;
+  for (;;) {
+    const { value, done: end } = await reader.read();
+    if (end) break;
+    buf += dec.decode(value, { stream: true }).replace(/\r/g, "");
+    let i: number;
+    while ((i = buf.indexOf("\n\n")) >= 0) {
+      const data = buf.slice(0, i).split("\n").filter((l) => l.startsWith("data:")).map((l) => l.slice(5).trim()).join("");
+      buf = buf.slice(i + 2);
+      if (!data || data === "[DONE]") continue;
+      let ev: any;
+      try { ev = JSON.parse(data); } catch { continue; }
+      if (ev.type === "response.completed" || ev.type === "response.incomplete") done = ev.response;
+      if (ev.type === "response.failed") throw new Error(`ChatGPT couldn't answer: ${short(ev.response?.error?.message ?? "unknown error", 160)}`);
+      if (ev.type === "error") throw new Error(`ChatGPT error: ${short(ev.message ?? ev.error?.message ?? "unknown", 160)}`);
+    }
+  }
+  if (!done) throw new Error("ChatGPT stopped before finishing. Try again.");
+  const out: any[] = done.output ?? [];
   const text = out.filter((o) => o.type === "message").flatMap((o) => (o.content ?? []).filter((x: any) => x.type === "output_text").map((x: any) => x.text)).join("\n").trim();
-  const calls = out.filter((o) => o.type === "function_call").map((o) => ({ call_id: o.call_id, name: o.name, arguments: o.arguments ?? "{}" }));
-  return { id: j.id, text, calls };
+  const calls = out.filter((o) => o.type === "function_call").map((o) => ({ call_id: o.call_id, name: String(o.name ?? "").replace(/^kn[.:_]+/, ""), arguments: o.arguments ?? "{}" }));
+  return { text, items: out, calls };
 }
 
 // What the person sees under "Thinking", live, on the dashboard and as Telegram's typing dots.
@@ -407,10 +454,11 @@ async function runAgent(threadId: string, me: Member, source: "dashboard" | "tel
     const instructions = await systemPrompt(me, (thread as any)?.projects, source);
     const history = (hist ?? []).reverse().map((m) => ({ role: m.role, content: m.content }));
     await progress(ctx, "Reading your message");
-    let turn = await openai({ instructions, input: history });
+    const input: any[] = [...history];
+    let turn = await openai({ instructions, input });
     let answer = turn.text;
     for (let round = 0; turn.calls.length && round < 8; round++) {
-      const outputs: unknown[] = [];
+      input.push(...turn.items);
       for (const c of turn.calls) {
         let args: any = {};
         try { args = JSON.parse(c.arguments || "{}"); } catch { /* bad JSON from the model */ }
@@ -418,10 +466,10 @@ async function runAgent(threadId: string, me: Member, source: "dashboard" | "tel
         let out: unknown;
         try { out = await runTool(ctx, c.name, args); }
         catch (e) { out = { error: (e as Error).message }; }
-        outputs.push({ type: "function_call_output", call_id: c.call_id, output: JSON.stringify(out).slice(0, 12000) });
+        input.push({ type: "function_call_output", call_id: c.call_id, output: JSON.stringify(out).slice(0, 12000) });
       }
       await progress(ctx, "Writing the answer");
-      turn = await openai({ instructions, previous_response_id: turn.id, input: outputs });
+      turn = await openai({ instructions, input });
       answer = turn.text || answer;
       if (round === 7 && turn.calls.length) answer = "I did a lot of looking but couldn't finish. Try asking a narrower question.";
     }
@@ -622,10 +670,10 @@ async function telegramUpdate(u: any) {
 async function testProvider(provider: string) {
   if (provider === "openai") {
     const c = await cfg("openai");
-    if (!c.api_key) return { ok: false, note: "Add the API key first." };
+    if (!c.access_token) return { ok: false, note: "Press Connect with ChatGPT first." };
     try {
-      await openai({ input: [{ role: "user", content: "Reply with OK" }], tools: undefined, max_output_tokens: 32 });
-      const note = `Connected. The agent thinks with ${c.model || DEFAULT_MODEL}.`;
+      await openai({ input: [{ role: "user", content: "Reply with OK" }], tools: undefined });
+      const note = `Connected to ChatGPT${c.account_email ? " as " + c.account_email : ""}. The agent thinks with ${c.model || DEFAULT_MODEL}.`;
       await setStatus("openai", "connected", note);
       return { ok: true, note };
     } catch (e) {

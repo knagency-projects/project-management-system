@@ -31,10 +31,10 @@ function Badge({ star }: { star?: boolean }) {
   );
 }
 
-/** The OpenAI model picker on the Integrations page. Loads every chat model the saved key can use. Submits under `name`. */
+/** The model picker on the ChatGPT card. Loads every model Kenny's ChatGPT plan can use. Submits under `name`. */
 export function ModelSelect({ name, label, saved, hasKey }: { name: string; label: string; saved: string | null; hasKey: boolean }) {
   const [value, setValue] = useState(saved || DEFAULT_MODEL);
-  const [live, setLive] = useState<{ id: string; created: number }[] | null>(null);
+  const [live, setLive] = useState<{ id: string; created: number; label?: string | null }[] | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -63,8 +63,8 @@ export function ModelSelect({ name, label, saved, hasKey }: { name: string; labe
       const when = created.get(id);
       return {
         value: id,
-        label: pretty(id),
-        meta: known.get(id) ?? (when ? `Added ${new Date(when * 1000).toLocaleDateString("en-GB", { month: "short", year: "numeric" })}` : id),
+        label: (live ?? []).find((m) => m.id === id)?.label || pretty(id),
+        meta: known.get(id) ?? (when ? `Added ${new Date(when * 1000).toLocaleDateString("en-GB", { month: "short", year: "numeric" })}` : "Available on your plan"),
         keywords: id,
         icon: <Badge star={id === DEFAULT_MODEL} />,
       };
@@ -75,7 +75,7 @@ export function ModelSelect({ name, label, saved, hasKey }: { name: string; labe
     <div className="flex min-w-0 flex-col gap-2 sm:col-span-2">
       <span className="flex items-center gap-2 text-[13px] font-bold">{label}
         {loading && <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-faint"><span className="h-3 w-3 animate-spin rounded-full border-2 border-forest-100 border-t-forest-700" />Loading your models</span>}
-        {!loading && live && live.length > 0 && <span className="text-[12px] font-medium text-faint">{live.length} available on your account</span>}
+        {!loading && live && live.length > 0 && <span className="text-[12px] font-medium text-faint">{live.length} available on your plan</span>}
       </span>
       <div className="h-14 rounded-2xl border-[1.5px] border-transparent bg-field transition-colors focus-within:border-forest-700 focus-within:bg-white">
         <PrettySelect value={value} onChange={setValue} options={options} label={label} searchable searchPlaceholder="Search models" metaBelow className="h-full px-3.5" menuClassName="w-full min-w-[300px]"
@@ -87,7 +87,7 @@ export function ModelSelect({ name, label, saved, hasKey }: { name: string; labe
           ) : <span className="text-faint">Choose a model</span>} />
       </div>
       <input type="hidden" name={name} value={value} />
-      <span className="text-[12px] text-faint">{note ?? (hasKey ? "Bigger models think better but cost more per message." : "Save your API key to see every model your account can use.")}</span>
+      <span className="text-[12px] text-faint">{note ?? (hasKey ? "Bigger models think better but use up the plan's allowance faster." : "Connect with ChatGPT to see every model your plan can use.")}</span>
     </div>
   );
 }

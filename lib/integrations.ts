@@ -1,6 +1,6 @@
 /** Which settings each integration needs. Secrets are stored encrypted and never shown again. */
 export type FieldDef = { key: string; label: string; secret: boolean; placeholder?: string; hint?: string; optional?: boolean; picker?: "openai_model" };
-export type IntegrationDef = { provider: "zoom" | "fathom" | "email" | "openai" | "telegram" | "composio"; name: string; does: string; fields: FieldDef[]; steps: string[]; docs: string; webhookUrl?: string; webhookSteps?: string[] };
+export type IntegrationDef = { provider: "zoom" | "fathom" | "email" | "openai" | "telegram" | "composio"; name: string; does: string; fields: FieldDef[]; steps: string[]; docs: string; webhookUrl?: string; webhookSteps?: string[]; callbackUrl?: string };
 
 export const LIVE_INTEGRATIONS: IntegrationDef[] = [
   {
@@ -74,19 +74,23 @@ export const EMAIL_INTEGRATION: IntegrationDef = {
 export const AGENT_INTEGRATIONS: IntegrationDef[] = [
   {
     provider: "openai",
-    name: "OpenAI (the agent's brain)",
-    does: "The ChatGPT model KN Agent thinks with. You pay OpenAI directly for what it uses.",
+    name: "ChatGPT",
+    does: "The agent's brain. KN Agent thinks on Kenny's ChatGPT plan through Sign in with ChatGPT. No API key and no extra per-message bill.",
     fields: [
-      { key: "api_key", label: "API key", secret: true, placeholder: "sk-…", hint: "Stored encrypted. You won't be able to view it again." },
+      { key: "client_id", label: "Client ID", secret: false, placeholder: "From platform.openai.com > OAuth apps" },
+      { key: "client_secret", label: "Client secret", secret: true, optional: true, hint: "Only if OpenAI gave you one. Stored encrypted." },
       { key: "model", label: "Model", secret: false, optional: true, picker: "openai_model" },
     ],
     steps: [
-      "Go to platform.openai.com and sign in with the KN Agency account.",
-      "Under Settings > Billing, add a payment method and some credit. This is separate from a ChatGPT Plus subscription.",
-      "Open API keys, press Create new secret key, name it \"KN Agent\" and copy it.",
-      "Paste it here, save, and press Test connection.",
+      "Ask OpenAI for access: fill in the Sign in with ChatGPT interest form (openai.com/form/sign-in-with-chatgpt-interest). Say it's an internal workspace for KN Agency and that you want ChatGPT plan usage.",
+      "Once approved, go to platform.openai.com > OAuth apps and press Register app.",
+      "Name it \"KN Agent\" and add the callback address shown below, exactly as it is. Then submit it.",
+      "Copy the client ID (and the secret, if one is shown), paste them here and press Save securely.",
+      "Press Connect with ChatGPT, sign in with Kenny's ChatGPT Plus or Pro account and allow plan usage.",
+      "Press Test connection. You can keep testing before OpenAI publishes the app, as long as Kenny's account is in the same OpenAI organisation.",
     ],
-    docs: "https://platform.openai.com/api-keys",
+    docs: "https://developers.openai.com/siwc/request-client-id",
+    callbackUrl: "https://anepzldzhsaykolcukbn.supabase.co/functions/v1/chatgpt-oauth/callback",
   },
   {
     provider: "telegram",
