@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import { Suspense } from "react";
+import { TopProgress } from "@/components/top-progress";
 
 const urbanist = localFont({ src: "./fonts/urbanist-latin-wght-normal.woff2", weight: "100 900", variable: "--font-urbanist", display: "swap" });
 
@@ -14,7 +16,7 @@ export const viewport: Viewport = { themeColor: "#17603F", width: "device-width"
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={urbanist.variable}>
-      <body>{children}</body>
+      <body><Suspense fallback={null}><TopProgress /></Suspense>{children}</body>
     </html>
   );
 }

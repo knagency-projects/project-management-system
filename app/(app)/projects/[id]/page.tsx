@@ -9,6 +9,7 @@ import { hoursSince, niceDate, niceTime, todayWAT, watDate, workingDaysUntil, wo
 import { addChecklistAction, addDeliverableAction, contextCallDoneAction, decideExtensionAction, nextStepDoneAction, setChecklistAction, setDeliverableAction, updateProjectAction } from "../../actions";
 import { Avatar, Btn, Card, Chip, Field, Icon, Info, Note, PageHead, Select, StageBar, TextLink } from "@/components/ui";
 import { Flash } from "@/lib/flash";
+import { SubmitButton } from "@/components/pending";
 
 export const metadata: Metadata = { title: "Project" };
 
@@ -76,7 +77,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
               <form action={nextStepDoneAction} className="flex flex-col gap-3 sm:flex-row">
                 <input type="hidden" name="id" value={id} />
                 <input name="next_action" placeholder="What happens next?" aria-label="The new next step" className="h-11 flex-1 rounded-full bg-white/10 px-4 text-sm text-white placeholder:text-forest-100 outline-none focus:bg-white/20" />
-                <button className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-lime px-5 text-sm font-bold text-forest-900"><Icon name="check" size={16} stroke={2.4} />Done, set next</button>
+                <SubmitButton icon="check" pendingText="Saving..." className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-lime px-5 text-sm font-bold text-forest-900">Done, set next</SubmitButton>
               </form>
             </section>
           )}
@@ -93,9 +94,9 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
                   <form action={setChecklistAction}>
                     <input type="hidden" name="item_id" value={c.id} /><input type="hidden" name="project_id" value={id} />
                     <input type="hidden" name="status" value={c.status === "pending" ? "done" : "pending"} />
-                    <button aria-label={c.status === "pending" ? `Mark “${c.title}” done` : `Mark “${c.title}” not done`} className={`inline-flex h-6 w-6 items-center justify-center rounded-md border-2 ${c.status === "done" ? "border-forest-700 bg-forest-700 text-white" : c.status === "na" ? "border-line bg-field text-faint" : "border-[#D1D5DB]"}`}>
+                    <SubmitButton spinnerOnly ariaLabel={c.status === "pending" ? `Mark “${c.title}” done` : `Mark “${c.title}” not done`} className={`inline-flex h-6 w-6 items-center justify-center rounded-md border-2 ${c.status === "done" ? "border-forest-700 bg-forest-700 text-white" : c.status === "na" ? "border-line bg-field text-faint" : "border-[#D1D5DB]"}`}>
                       {c.status === "done" && <Icon name="check" size={14} stroke={3} />}{c.status === "na" && <Icon name="x" size={12} stroke={3} />}
-                    </button>
+                    </SubmitButton>
                   </form>
                   <span className={`flex-1 text-[15px] ${c.status !== "pending" ? "text-faint line-through" : ""}`}>{c.title}{c.status === "na" && c.na_reason ? <span className="ml-2 text-xs no-underline">(not needed: {c.na_reason})</span> : null}</span>
                   {c.waiting_on_client && c.status === "pending" && <Chip tone="blue">Client</Chip>}
@@ -125,7 +126,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
                       {Object.entries(DSTATE).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
                     </select>
                     {!qwDone && <label className="inline-flex items-center gap-1.5 text-xs text-slate"><input type="checkbox" name="quick_win" className="accent-forest-700" />Quick win</label>}
-                    <button className="h-9 rounded-full bg-forest-50 px-3.5 text-[13px] font-bold text-forest-700">Save</button>
+                    <SubmitButton pendingText="Saving" className="inline-flex h-9 items-center gap-1.5 rounded-full bg-forest-50 px-3.5 text-[13px] font-bold text-forest-700">Save</SubmitButton>
                   </span>
                 )}
               </form>

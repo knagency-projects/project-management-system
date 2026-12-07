@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { TONES, type Tone } from "@/lib/constants";
+import { SubmitButton } from "./pending";
 
 const PATHS: Record<string, string> = {
   grid: "M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z",
@@ -127,6 +128,7 @@ export function Btn({ children, href, kind = "primary", icon, type = "button", c
     </>
   );
   if (href) return <Link href={href} className={cls}>{inner}</Link>;
+  if (type === "submit") return <SubmitButton className={cls} name={name} value={value} disabled={disabled} formAction={formAction} icon={icon}>{children}</SubmitButton>;
   return <button type={type} className={cls} name={name} value={value} disabled={disabled} formAction={formAction}>{inner}</button>;
 }
 

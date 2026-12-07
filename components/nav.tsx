@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Avatar, Icon, Logo } from "./ui";
+import { NavIcon } from "./pending";
 
 export type NavItem = { href: string; label: string; icon: string; short: string; badge?: string; badgeTone?: "amber" | "green" };
 const GENERAL = [
@@ -55,7 +56,7 @@ export function Sidebar({ items }: { items: NavItem[] }) {
           const on = isActive(path, it.href);
           return (
             <Link key={it.href} href={it.href} aria-current={on ? "page" : undefined} className={`flex h-11 items-center gap-3 rounded-full px-3.5 text-sm ${on ? "bg-forest-50 font-semibold text-forest-700" : "font-medium text-slate hover:bg-field"}`}>
-              <span className={on ? "text-forest-700" : "text-faint"}><Icon name={it.icon} size={19} /></span>
+              <span className={on ? "text-forest-700" : "text-faint"}><NavIcon name={it.icon} size={19} /></span>
               {it.label}
               <Badge item={it} />
             </Link>
@@ -66,7 +67,7 @@ export function Sidebar({ items }: { items: NavItem[] }) {
       <nav aria-label="General" className="mt-auto flex flex-col gap-0.5">
         {GENERAL.map((g) => (
           <Link key={g.href} href={g.href} className={`flex h-11 items-center gap-3 rounded-full px-3.5 text-sm ${isActive(path, g.href) ? "bg-forest-50 font-semibold text-forest-700" : "font-medium text-slate hover:bg-field"}`}>
-            <span className="text-faint"><Icon name={g.icon} size={19} /></span>{g.label}
+            <span className="text-faint"><NavIcon name={g.icon} size={19} /></span>{g.label}
           </Link>
         ))}
         <SignOut />
@@ -85,7 +86,7 @@ export function Rail({ items }: { items: NavItem[] }) {
           const on = isActive(path, it.href);
           return (
             <Link key={it.href} href={it.href} className={`flex w-16 flex-col items-center gap-1 rounded-[18px] py-2.5 text-[11px] ${on ? "bg-forest-50 font-bold text-forest-700" : "font-semibold text-faint"}`}>
-              <Icon name={it.icon} size={20} />{it.short}
+              <NavIcon name={it.icon} size={20} />{it.short}
             </Link>
           );
         })}
@@ -129,7 +130,7 @@ export function MobileNav({ items, name, role }: { items: NavItem[]; name: strin
           const on = isActive(path, it.href);
           return (
             <Link key={it.href} href={it.href} className={`flex flex-1 flex-col items-center gap-1 pt-2.5 text-[11px] ${on ? "font-bold text-forest-700" : "font-semibold text-faint"}`}>
-              <span className={`inline-flex rounded-full px-4 py-1 ${on ? "bg-forest-50" : ""}`}><Icon name={it.icon} size={20} /></span>{it.short}
+              <span className={`inline-flex rounded-full px-4 py-1 ${on ? "bg-forest-50" : ""}`}><NavIcon name={it.icon} size={20} /></span>{it.short}
             </Link>
           );
         })}
@@ -149,7 +150,7 @@ export function MobileNav({ items, name, role }: { items: NavItem[]; name: strin
                 const on = isActive(path, it.href);
                 return (
                   <Link key={it.href} href={it.href} onClick={() => setOpen(false)} className={`flex h-[52px] items-center gap-3.5 rounded-full px-4 text-base ${on ? "bg-forest-50 font-bold text-forest-700" : "font-semibold"}`}>
-                    <span className={on ? "text-forest-700" : "text-faint"}><Icon name={it.icon} size={21} /></span>{it.label}<Badge item={it} />
+                    <span className={on ? "text-forest-700" : "text-faint"}><NavIcon name={it.icon} size={21} /></span>{it.label}<Badge item={it} />
                   </Link>
                 );
               })}
@@ -157,7 +158,7 @@ export function MobileNav({ items, name, role }: { items: NavItem[]; name: strin
             <SoonRow />
             <nav className="mt-auto flex flex-col">
               {GENERAL.map((g) => (
-                <Link key={g.href} href={g.href} onClick={() => setOpen(false)} className="flex h-12 items-center gap-3.5 px-4 text-[15px] font-semibold text-slate"><span className="text-faint"><Icon name={g.icon} size={20} /></span>{g.label}</Link>
+                <Link key={g.href} href={g.href} onClick={() => setOpen(false)} className="flex h-12 items-center gap-3.5 px-4 text-[15px] font-semibold text-slate"><span className="text-faint"><NavIcon name={g.icon} size={20} /></span>{g.label}</Link>
               ))}
               <SignOut className="h-12 px-4 text-[15px] font-semibold" />
             </nav>
